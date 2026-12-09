@@ -1,12 +1,12 @@
 [project]
 name = "binomcikit"
-version = "3.0.8"
+version = "6.0.0"
 authors = [
     { name = "Vyasa R Rajeswaran" },
     { name = "Pranava BA", email = "pranavabaascaran@gmail.com" },
     { name = "Justindhas Y" },
 ]
-description = "Confidence intervals, evaluation metrics (coverage, expected length, p-confidence, error) and Bayesian tools for a single binomial proportion — a Python port of the R 'proportion' package."
+description = "Confidence intervals for a binomial proportion (over 50 methods), evaluation metrics (coverage, expected length, p-confidence, error), Bayesian tools and sample-size planning; grew from a port of the R 'proportion' package. Preview tools for two groups, paired data, ratios, counts and prevalence."
 readme = "README.md"
 requires-python = ">=3.9"
 license = { text = "GPL-3.0" }
@@ -31,13 +31,14 @@ dependencies = [
 ]
 
 classifiers = [
-    "Development Status :: 4 - Beta",
+    "Development Status :: 5 - Production/Stable",
     "Intended Audience :: Science/Research",
     "Programming Language :: Python :: 3",
     "Programming Language :: Python :: 3.9",
     "Programming Language :: Python :: 3.10",
     "Programming Language :: Python :: 3.11",
     "Programming Language :: Python :: 3.12",
+    "Programming Language :: Python :: 3.13",
     "License :: OSI Approved :: GNU General Public License v3 (GPLv3)",
     "Operating System :: OS Independent",
     "Topic :: Scientific/Engineering :: Mathematics",

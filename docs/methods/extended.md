@@ -8,9 +8,9 @@ kernelspec:
   name: python3
 ---
 
-# Extended methods — 35 more intervals
+# Extended methods — 45 more intervals
 
-The original port covers the twelve methods of R's `proportion`. These pages document **35 more**, every
+The original port covers the twelve methods of R's `proportion`. These pages document **45 more**, every
 one added from a primary source or a reference implementation and verified against an independent oracle —
 a published table, a worked example in the paper, an exact property, or another package. Each is available
 through the same call, `bk.ci(x, n, method="<name>")`, and — because every method just produces limits —
@@ -60,8 +60,8 @@ import pandas as pd
 pd.DataFrame(rows, columns=["method", "independent oracle"])
 ```
 
-Full detail, including **what could not be implemented and why** (Andersson–Nerman's 2024 interval, the
-Schilling–Doi LCO, Wang's optimal intervals — primary text not accessible) is in the project's
+Full detail, including **what could not be implemented and why** (historically: the Schilling–Doi LCO and
+Wang's optimal intervals; Andersson–Nerman and Guan are now implemented) is in the project's
 `planning/MISSING_METHODS.md`.
 
 ```{toctree}

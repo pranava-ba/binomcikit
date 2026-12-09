@@ -38,7 +38,7 @@ def _boundary_upper0(n, alp):
 
 # --------------------------------------------------------------------------- Pratt
 def _pratt_upper(x, n, z, alp):
-    """Pratt's normal-approximation upper limit for ``x = 1..n-1`` (vectorised).
+    """Pratt's upper limit for ``x = 1..n-1`` (vectorised): the Paulson-Camp cube-root inversion, eq. (10.6).
 
     Falls back to the exact Clopper-Pearson upper limit wherever the closed form
     is numerically invalid (it needs ``d > 0`` and ``b + c > 0``, which fails for
@@ -61,11 +61,13 @@ def _pratt_upper(x, n, z, alp):
 
 
 def ciprat(n, alp):
-    r"""Pratt's normal-approximation interval, for every ``x``.
+    r"""Pratt's closed-form interval, for every ``x``.
 
     A **closed-form** approximation to the exact Clopper-Pearson limits
-    (Pratt 1968): no root-finding and no beta quantiles, yet within about
-    :math:`10^{-3}` of them. The upper limit uses Pratt's formula; the lower
+    (Pratt 1968, Part II, equation 10.6, as reprinted by Vollset 1993): no
+    root-finding and no beta quantiles, yet within about :math:`10^{-3}` of
+    them. It inverts the Paulson-Camp cube-root normal approximation (Pratt notes
+    that his own :math:`z_1, z_2` cannot be inverted in closed form). The upper limit uses that formula; the lower
     limit is its mirror image, :math:`L(x) = 1 - U(n - x)`, so the interval is
     exactly equivariant. ``x = 0`` and ``x = n`` use the exact one-sided closed
     forms.
@@ -102,6 +104,45 @@ def cipratx(x, n, alp):
     """Pratt interval for a single observed ``x`` (see :func:`ciprat`)."""
     n = validate(n, alp)
     return single(ciprat(n, alp), check_x(x, n), "PRA")
+
+
+def cimeanprat(n, alp):
+    r"""Mean Pratt interval (Vollset 1993), for every ``x``: a closed-form approximation to the mid-P interval.
+
+    Vollset averages Pratt's limits for neighbouring outcomes,
+
+    .. math:: L(x) = \tfrac12\{P_l(x) + P_l(x + 1)\}, \qquad U(x) = \tfrac12\{P_u(x) + P_u(x - 1)\},
+
+    where :math:`P_l, P_u` are the Pratt limits (:func:`ciprat`). The mid-P limits lie between the exact limits of
+    adjacent outcomes, and so does this average; it reproduces Vollset's Table I (n = 10, 100, 1000 at
+    :math:`x = 5`) to the printed four decimals.
+
+    Boundary rows (not specified beyond Vollset's rule that 0 and 1 are used when ``x = 0`` and ``x = n``): the
+    lower limit at ``x = 0`` is 0 and the upper limit at ``x = n`` is 1; the other boundary limit is Pratt's own
+    (the exact one-sided limit, ``1 - (alpha/2)**(1/n)`` at ``x = 0``), since the average would need a Pratt limit for
+    an outcome outside ``0..n``.
+
+    Returns
+    -------
+    pandas.DataFrame
+        ``x``, ``LMPR``, ``UMPR`` and the flags ``LABB``, ``UABB``, ``ZWI``.
+    """
+    n = validate(n, alp)
+    base = ciprat(n, alp)
+    pl = base["LPRA"].to_numpy(float)
+    pu = base["UPRA"].to_numpy(float)
+    lower = pl.copy()
+    upper = pu.copy()
+    lower[1:n] = 0.5 * (pl[1:n] + pl[2 : n + 1])
+    upper[1:n] = 0.5 * (pu[1:n] + pu[0 : n - 1])
+    lower[0], upper[n] = 0.0, 1.0
+    return table("MPR", lower, upper)
+
+
+def cimeanpratx(x, n, alp):
+    """Mean Pratt interval for a single observed ``x`` (see :func:`cimeanprat`)."""
+    n = validate(n, alp)
+    return single(cimeanprat(n, alp), check_x(x, n), "MPR")
 
 
 # ------------------------------------------------------- complementary log-log, probit
@@ -259,6 +300,117 @@ def cimodwilsonx(x, n, alp):
     """Modified Wilson interval for a single observed ``x``."""
     n = validate(n, alp)
     return single(cimodwilson(n, alp), check_x(x, n), "MWS")
+
+
+def ciandnerman(n, alp):
+    r"""Andersson-Nerman (AN) interval (Andersson 2024, eq. 7), for every ``x``.
+
+    Test inversion of the pivot
+    :math:`n^{1/2}(\hat p-p)\,[p(1-p)+(\hat p-p)^2]^{-1/2}`, i.e. the Wald pivot
+    corrected for its covariance with the variance estimator, which gives
+
+    .. math::
+        \hat p + \tfrac12 z^2 (1-2\hat p)/n \;\pm\; z\,n^{-1/2}
+        \bigl[\hat p(1-\hat p) + \tfrac14 z^2 (1-2\hat p)^2/n\bigr]^{1/2}.
+
+    It equals Wald at :math:`\hat p = \tfrac12`; at ``x = 0`` it is ``[0, z^2/n]`` and
+    at ``x = n`` it is ``[1 - z^2/n, 1]``. Andersson (2024, Thm 3.1) proves its
+    coverage is at least Wilson's for every ``n``, ``p`` and ``alpha``; the price is a
+    longer interval. It stays inside ``[0, 1]`` only when ``n > z^2`` (about 4 at 95%);
+    for smaller ``n`` the raw limits are clamped and flagged in ``LABB``/``UABB``.
+
+    Returns
+    -------
+    pandas.DataFrame
+        ``x``, ``LANM``, ``UANM`` and the flags ``LABB``, ``UABB``, ``ZWI``.
+    """
+    n = validate(n, alp)
+    z = _z(alp)
+    p = np.arange(n + 1) / n
+    centre = p + 0.5 * z * z * (1 - 2 * p) / n
+    half = z / np.sqrt(n) * np.sqrt(p * (1 - p) + 0.25 * z * z * (1 - 2 * p) ** 2 / n)
+    # at x = 0 / n the lower / upper limit is exactly 0 / 1; drop rounding noise
+    lower = np.where(p == 0, 0.0, centre - half)
+    upper = np.where(p == 1, 1.0, centre + half)
+    return table("ANM", lower, upper)
+
+
+def ciandnermanx(x, n, alp):
+    """Andersson-Nerman interval for a single observed ``x``."""
+    n = validate(n, alp)
+    return single(ciandnerman(n, alp), check_x(x, n), "ANM")
+
+
+def ciguan(n, alp, a=0.3):
+    r"""Guan's generalised score interval (Guan 2012, eq. 8), for every ``x``.
+
+    .. math::
+        \frac{x + z^2/2}{n + z^2} \pm \frac{z}{n + z^2}\sqrt{\frac{x(n-x)}{n} + a z^2}.
+
+    ``a = 1/4`` *is* the Wilson interval; Guan recommends ``a = 0.3`` at 90, 95 and 99 %,
+    which removes the downward coverage spike Wilson always has near 0 and 1. Its
+    coverage is exactly the coverage of a normal-theory band around ``np``
+    (Guan's Theorem 1, eq. 10) and increases with ``a``. The limits stay inside
+    ``[0, 1]`` for ``a`` up to a bound that depends on ``n``; beyond it they are clamped
+    and flagged in ``LABB``/``UABB``.
+
+    Parameters
+    ----------
+    a : float, default 0.3
+        The coefficient replacing 1/4 in the Wilson variance term; must be positive.
+
+    Returns
+    -------
+    pandas.DataFrame
+        ``x``, ``LGUA``, ``UGUA`` and the flags ``LABB``, ``UABB``, ``ZWI``.
+    """
+    n = validate(n, alp)
+    if not a > 0:
+        raise ValueError("'a' has to be positive")
+    z = _z(alp)
+    x = np.arange(n + 1)
+    centre = (x + z * z / 2) / (n + z * z)
+    half = z / (n + z * z) * np.sqrt(x * (n - x) / n + a * z * z)
+    return table("GUA", centre - half, centre + half)
+
+
+def ciguanx(x, n, alp, a=0.3):
+    """Guan's generalised score interval for a single observed ``x``."""
+    n = validate(n, alp)
+    return single(ciguan(n, alp, a=a), check_x(x, n), "GUA")
+
+
+def ciwaldbs(n, alp):
+    r"""Blyth-Still Wald interval (Blyth & Still 1983; Vollset's ``WBS``; Guan 2012, eq. 3).
+
+    .. math::
+        \hat p \pm \Bigl[\frac{z\sqrt{\hat p\hat q}}
+        {\sqrt{n - z^2 - 2z/\sqrt n - 1/n}} + \frac1{2n}\Bigr].
+
+    A Wald interval with an inflated quantile and a continuity term. It is defined only when
+    :math:`n - z^2 - 2z/\sqrt n - 1/n > 0` (``n >= 6`` at 95 %); for smaller ``n`` every row
+    is the uninformative ``[0, 1]``. The formula is applied literally at ``x = 0`` and ``x = n``,
+    where it collapses to ``[0, 1/(2n)]`` and ``[1 - 1/(2n), 1]``.
+
+    Returns
+    -------
+    pandas.DataFrame
+        ``x``, ``LWBS``, ``UWBS`` and the flags ``LABB``, ``UABB``, ``ZWI``.
+    """
+    n = validate(n, alp)
+    z = _z(alp)
+    p = np.arange(n + 1) / n
+    d = n - z * z - 2 * z / np.sqrt(n) - 1 / n
+    if d <= 0:
+        return table("WBS", np.zeros(n + 1), np.ones(n + 1))
+    half = z * np.sqrt(p * (1 - p)) / np.sqrt(d) + 1 / (2 * n)
+    return table("WBS", p - half, p + half)
+
+
+def ciwaldbsx(x, n, alp):
+    """Blyth-Still Wald interval for a single observed ``x``."""
+    n = validate(n, alp)
+    return single(ciwaldbs(n, alp), check_x(x, n), "WBS")
 
 
 def cimodjeffreys(n, alp):

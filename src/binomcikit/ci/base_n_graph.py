@@ -5,7 +5,7 @@ def plotciex(n, alp, e):
     # Input validation
     if n <= 0:
         raise ValueError("'n' has to be greater than 0")
-    if alp < 0 or alp > 1:
+    if not 0 <= alp <= 1:
         raise ValueError("'alpha' has to be between 0 and 1")
 
     # Handle single float input for 'e'
@@ -90,7 +90,7 @@ def plotciex(n, alp, e):
 def plotciwd(n, alp):
     if n <= 0:
         raise ValueError("'n' has to be greater than 0")
-    if alp < 0 or alp > 1:
+    if not 0 <= alp <= 1:
         raise ValueError("'alpha' has to be between 0 and 1")
 
     # Assume ciWD is defined elsewhere and returns a DataFrame-like object
@@ -157,7 +157,7 @@ def plotciwd(n, alp):
 def plotcias(n, alp):
     if n <= 0:
         raise ValueError("'n' has to be greater than 0")
-    if alp < 0 or alp > 1:
+    if not 0 <= alp <= 1:
         raise ValueError("'alpha' has to be between 0 and 1")
 
     # Assume ciAS is defined elsewhere and returns a DataFrame-like object
@@ -220,7 +220,7 @@ def plotcias(n, alp):
 def plotcilr(n, alp):
     if n <= 0:
         raise ValueError("'n' has to be greater than 0")
-    if alp < 0 or alp > 1:
+    if not 0 <= alp <= 1:
         raise ValueError("'alpha' has to be between 0 and 1")
 
     # Assume ciLR is defined elsewhere and returns a DataFrame-like object
@@ -286,7 +286,7 @@ def plotcilr(n, alp):
 def plotcisc(n, alp):
     if n <= 0:
         raise ValueError("'n' has to be greater than 0")
-    if alp < 0 or alp > 1:
+    if not 0 <= alp <= 1:
         raise ValueError("'alpha' has to be between 0 and 1")
 
     # Assume ciSC is defined elsewhere and returns a DataFrame-like object
@@ -362,7 +362,7 @@ from plotnine import (
 def plotcitw(n, alp):
     if n <= 0:
         raise ValueError("'n' has to be greater than 0")
-    if alp < 0 or alp > 1:
+    if not 0 <= alp <= 1:
         raise ValueError("'alpha' has to be between 0 and 1")
 
     # Assume ciTW is defined elsewhere and returns a DataFrame-like object
@@ -425,7 +425,7 @@ def plotcitw(n, alp):
 def plotcilt(n, alp):
     if n <= 0:
         raise ValueError("'n' has to be greater than 0")
-    if alp < 0 or alp > 1:
+    if not 0 <= alp <= 1:
         raise ValueError("'alpha' has to be between 0 and 1")
 
     # Assume ciLT is defined elsewhere and returns a DataFrame-like object

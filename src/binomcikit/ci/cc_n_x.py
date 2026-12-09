@@ -2,6 +2,8 @@ import numpy as np
 import pandas as pd
 from scipy.stats import norm, t
 
+from .._validate import is_real
+
 
 def cicwdx(x, n, alp, c):
     if x is None:
@@ -14,11 +16,11 @@ def cicwdx(x, n, alp, c):
         raise ValueError("'c' is missing")
 
     # Check that x is a positive integer between 0 and n
-    if not isinstance(x, (int, float)) or x < 0 or x > n:
+    if not is_real(x) or x < 0 or x > n:
         raise ValueError("'x' has to be a positive integer between 0 and n")
 
     # Check that n is greater than 0
-    if not isinstance(n, (int, float)) or n <= 0:
+    if not is_real(n) or n <= 0:
         raise ValueError("'n' has to be greater than 0")
 
     # Check that alpha is between 0 and 1
@@ -26,7 +28,7 @@ def cicwdx(x, n, alp, c):
         raise ValueError("'alpha' has to be between 0 and 1")
 
     # Check that c is positive
-    if not isinstance(c, (int, float)) or c < 0:
+    if not is_real(c) or c < 0:
         raise ValueError("'c' has to be positive")
 
     # Critical values
@@ -74,11 +76,11 @@ def cicscx(x, n, alp, c):
         raise ValueError("'c' is missing")
 
     # Check that x is a positive integer between 0 and n
-    if not isinstance(x, (int, float)) or x < 0 or x > n:
+    if not is_real(x) or x < 0 or x > n:
         raise ValueError("'x' has to be a positive integer between 0 and n")
 
     # Check that n is greater than 0
-    if not isinstance(n, (int, float)) or n <= 0:
+    if not is_real(n) or n <= 0:
         raise ValueError("'n' has to be greater than 0")
 
     # Check that alpha is between 0 and 0.1
@@ -137,9 +139,9 @@ def cicasx(x, n, alp, c):
     if c is None:
         raise ValueError("'c' is missing")
 
-    if not isinstance(x, (int, float)) or x < 0 or x > n:
+    if not is_real(x) or x < 0 or x > n:
         raise ValueError("'x' has to be a positive integer between 0 and n")
-    if not isinstance(n, (int, float)) or n <= 0:
+    if not is_real(n) or n <= 0:
         raise ValueError("'n' has to be greater than 0")
     if not (0 <= alp <= 1):
         raise ValueError("'alpha' has to be between 0 and 1")
@@ -192,9 +194,9 @@ def cicltx(x, n, alp, c):
     if c is None:
         raise ValueError("'c' is missing")
 
-    if not isinstance(x, (int, float)) or x < 0 or x > n:
+    if not is_real(x) or x < 0 or x > n:
         raise ValueError("'x' has to be a positive integer between 0 and n")
-    if not isinstance(n, (int, float)) or n <= 0:
+    if not is_real(n) or n <= 0:
         raise ValueError("'n' has to be greater than 0")
     if not (0 <= alp <= 1):
         raise ValueError("'alpha' has to be between 0 and 1")
@@ -258,9 +260,9 @@ def cictwx(x, n, alp, c):
     if c is None:
         raise ValueError("'c' is missing")
 
-    if not isinstance(x, (int, float)) or x < 0 or x > n:
+    if not is_real(x) or x < 0 or x > n:
         raise ValueError("'x' has to be a positive integer between 0 and n")
-    if not isinstance(n, (int, float)) or n <= 0:
+    if not is_real(n) or n <= 0:
         raise ValueError("'n' has to be greater than 0")
     if not (0 <= alp <= 1):
         raise ValueError("'alpha' has to be between 0 and 1")
@@ -331,13 +333,13 @@ def cicallx(x, n, alp, c):
     if c is None:
         raise ValueError("'c' is missing")
 
-    if not isinstance(x, (int, float)) or x < 0 or x > n or isinstance(x, bool):
+    if not is_real(x) or x < 0 or x > n or isinstance(x, bool):
         raise ValueError("'x' has to be a positive integer between 0 and n")
-    if not isinstance(n, (int, float)) or n <= 0 or isinstance(n, bool):
+    if not is_real(n) or n <= 0 or isinstance(n, bool):
         raise ValueError("'n' has to be greater than 0")
-    if alp > 0.1 or alp < 0 or not isinstance(alp, (int, float)) or isinstance(alp, bool):
+    if alp > 0.1 or alp < 0 or not is_real(alp) or isinstance(alp, bool):
         raise ValueError("'alpha' has to be between 0 and .1")
-    if not isinstance(c, (int, float)) or c < 0 or isinstance(c, bool):
+    if not is_real(c) or c < 0 or isinstance(c, bool):
         raise ValueError("'c' has to be positive")
 
     # Calling functions and creating DataFrames

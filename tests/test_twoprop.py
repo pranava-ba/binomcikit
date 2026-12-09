@@ -29,7 +29,12 @@ TABLES = [
     (0, 1, 1, 1),
     (3, 4, 2, 3),
 ]
-ALL = list(twoprop.list_diff_methods()["method"])
+_CATALOGUE = twoprop.list_diff_methods()
+# the closed-form and root-finding methods; the exact unconditional ones (test_twoprop_exact.py) and the optimal exact
+# MP family (test_twoprop_cao_mohammed.py) enumerate every table and are slow
+ALL = list(
+    _CATALOGUE.loc[~_CATALOGUE["cost"].isin(["exact-unconditional", "exact-optimal"]), "method"]
+)
 
 
 def _sm(method, t, alpha=0.05):
@@ -93,7 +98,9 @@ def test_aliases_and_catalogue():
     assert bk.diff_interval(*t, 0.05, "hybrid-score") == bk.diff_interval(*t, 0.05, "newcombe")
     cat = bk.list_diff_methods()
     assert isinstance(cat, pd.DataFrame) and {"wald", "newcombe", "mee"} <= set(ALL)
-    assert len(cat) == 12
+    assert (
+        len(ALL) == 14 and len(cat) == 20
+    )  # + fiducial and eo; + the three MP methods in the catalogue
 
 
 def test_diff_ci_table():
@@ -162,6 +169,7 @@ def test_interval_properties(n1, n2, alpha, method, data):
         "hauck-anderson",
         "brown-li",
         "miettinen-nurminen-brown-li",
+        "fiducial",
     ):
         assert lo - 1e-9 <= d <= hi + 1e-9
 

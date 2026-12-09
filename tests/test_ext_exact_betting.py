@@ -280,3 +280,74 @@ def test_betting_parameter_validation():
             b.cibetting(6, ALPHA, **kw)
     with pytest.raises(ValueError):
         b.cimixture(6, ALPHA, a=0.0)
+
+
+# ------------------------------------------------ Chugg & Ramdas (2025) empirical-Bernstein CS
+def test_ceb_log_I_matches_quadrature():
+    from scipy import integrate
+
+    from binomcikit.ext.betting import _log_I
+
+    for y, v in ((0, 1), (3, 1), (5, 0.2), (30, 10), (2, 2.0), (50, 3.0)):
+        q = integrate.quad(lambda s: np.exp(y * s - v * s * s), -1, 1)[0]
+        assert np.exp(_log_I(y, v)) == pytest.approx(q, rel=1e-8)
+
+
+from binomcikit.ext.betting import cibetseq  # noqa: E402
+
+
+def test_ceb_closed_form_contains_exact_mixture():
+    # Theorem 3.3 is a superset of Proposition 3.1 from t0 onwards
+    rng = np.random.default_rng(3)
+    x = (rng.random(400) < 0.3).astype(float)
+    a = cibetseq(x, 0.05, "ceb", running_intersection=False)
+    b = cibetseq(x, 0.05, "ceb-exact", running_intersection=False)
+    ok = a.lower > 0
+    assert ok.sum() > 100
+    assert (a.lower[ok] <= b.lower[ok] + 1e-12).all()
+    assert (a.upper[ok] >= b.upper[ok] - 1e-12).all()
+    assert np.max(np.abs((a.upper - a.lower) - (b.upper - b.lower))[ok]) < 1e-3
+
+
+def test_ceb_exact_half_width_solves_the_boundary_equation():
+    from scipy.special import erf
+
+    from binomcikit.ext.betting import _eb_constants
+
+    x = np.array([1, 0, 0, 1, 0, 0, 0, 1, 0, 0] * 80, float)
+    t, u, z, g = _eb_constants(x, 0.05, 0.25)
+    out = cibetseq(x, 0.05, "ceb-exact", running_intersection=False)
+    i = 799
+    half = (out.upper[i] - out.lower[i]) / 2
+    y, v = t[i] * half, u[i]
+    val = (
+        np.exp(y * y / (4 * v))
+        / (2 * np.sqrt(v / np.pi))
+        * (erf(np.sqrt(v) - y / (2 * np.sqrt(v))) + erf(np.sqrt(v) + y / (2 * np.sqrt(v))))
+    )
+    assert val == pytest.approx(g, rel=1e-8)
+
+
+def test_ceb_trivial_before_t0_and_nested_after():
+    x = np.tile([1.0, 0.0, 0.0], 100)
+    out = cibetseq(x, 0.05, "ceb")
+    assert out.loc[0, "lower"] == 0 and out.loc[0, "upper"] == 1
+    w = (out.upper - out.lower).to_numpy()
+    assert w[-1] < 0.3 and (np.diff(w) <= 1e-12).all()
+
+
+@pytest.mark.parametrize("method", ["ceb", "ceb-exact"])
+def test_ceb_anytime_coverage_by_simulation(method):
+    rng = np.random.default_rng(11)
+    miss = 0
+    reps = 300
+    for _ in range(reps):
+        x = (rng.random(300) < 0.4).astype(float)
+        out = cibetseq(x, 0.05, method, running_intersection=False)
+        miss += bool(((out.lower > 0.4) | (out.upper < 0.4)).any())
+    assert miss / reps <= 0.05
+
+
+def test_ceb_unknown_method_message_lists_new_names():
+    with pytest.raises(ValueError, match="ceb"):
+        cibetseq([0, 1], 0.05, "nope")

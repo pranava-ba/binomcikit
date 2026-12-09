@@ -23,6 +23,8 @@ import scipy.stats as stats
 from scipy import optimize
 from scipy.special import gammaln
 
+from .._validate import is_integral, is_real
+
 # Tolerance for the "<=" tie in the acceptability sum: a k whose smaller tail
 # ties g(x, th) up to floating-point noise must be counted (matters at the edges).
 _TIE = 1e-10
@@ -264,7 +266,7 @@ def _validate(n, alp):
         raise ValueError("'alpha' is missing")
     if not 0 <= alp <= 1:
         raise ValueError("'alpha' has to be between 0 and 1")
-    if not isinstance(n, (int, float)) or n <= 0:
+    if not is_real(n) or n <= 0:
         raise ValueError("'n' has to be greater than 0")
 
 
@@ -342,7 +344,7 @@ def ciblakerx(x, n, alp):
     _validate(n, alp)
     if x is None:
         raise ValueError("'x' is missing")
-    if not isinstance(x, (int, np.integer)) or x < 0 or x > n:
+    if not is_integral(x) or x < 0 or x > n:
         raise ValueError("'x' has to be an integer between 0 and n")
     lo, hi = _blaker_limits(x, n, alp)
     labb, uabb, zwi = _row_flags(lo, hi)

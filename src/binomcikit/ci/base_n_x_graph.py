@@ -17,6 +17,7 @@ from plotnine import (
     scale_shape_manual,
 )
 
+from .._validate import is_real
 from .base_n_x import ciallx, ciexx
 
 
@@ -51,11 +52,11 @@ def plotciexx(x, n, alp, e):
         raise ValueError("'alpha' is missing")
     if e is None:
         raise ValueError("'e' is missing")
-    if not isinstance(x, (int, float)) or x < 0 or x > n:
+    if not is_real(x) or x < 0 or x > n:
         raise ValueError("'x' has to be a positive integer between 0 and n")
-    if not isinstance(n, (int, float)) or n <= 0:
+    if not is_real(n) or n <= 0:
         raise ValueError("'n' has to be greater than 0")
-    if alp > 1 or alp < 0:
+    if not 0 <= alp <= 1:
         raise ValueError("'alpha' has to be between 0 and 1")
     e_list = e if isinstance(e, (list, tuple)) else [e]
     if len(e_list) > 10:
@@ -98,11 +99,11 @@ def plotciallx(x, n, alp):
         raise ValueError("'n' is missing")
     if alp is None:
         raise ValueError("'alpha' is missing")
-    if not isinstance(x, (int, float)) or x < 0 or x > n:
+    if not is_real(x) or x < 0 or x > n:
         raise ValueError("'x' has to be a positive integer between 0 and n")
-    if not isinstance(n, (int, float)) or n <= 0:
+    if not is_real(n) or n <= 0:
         raise ValueError("'n' has to be greater than 0")
-    if alp > 1 or alp < 0:
+    if not 0 <= alp <= 1:
         raise ValueError("'alpha' has to be between 0 and 1")
 
     ss1 = ciallx(x, n, alp)
@@ -135,11 +136,11 @@ def plotciallxg(x, n, alp):
         raise ValueError("'n' is missing")
     if alp is None:
         raise ValueError("'alpha' is missing")
-    if not isinstance(x, (int, float)) or x < 0 or x > n:
+    if not is_real(x) or x < 0 or x > n:
         raise ValueError("'x' has to be a positive integer between 0 and n")
-    if not isinstance(n, (int, float)) or n <= 0:
+    if not is_real(n) or n <= 0:
         raise ValueError("'n' has to be greater than 0")
-    if alp > 1 or alp < 0:
+    if not 0 <= alp <= 1:
         raise ValueError("'alpha' has to be between 0 and 1")
 
     ss1 = ciallx(x, n, alp)

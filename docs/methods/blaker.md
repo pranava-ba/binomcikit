@@ -198,8 +198,12 @@ theorem** in action, and the reason to prefer it when you need an exact guarante
 - γ(·, θ) is **not smooth**: it jumps as the set of counted outcomes changes with θ, and is not
   perfectly unimodal (Klaschka 2010 "unimodalises" it for edge cases). The reported interval is the
   connected acceptance region containing p̂.
-- Correctness is **not** verified against another program — it is checked against Blaker's two defining
-  theorems (nesting inside CP, coverage ≥ 1 − α) across a θ grid in the test suite.
+- Correctness is checked against Blaker's two defining theorems (nesting inside CP, coverage ≥ 1 − α) across a
+  θ grid, **and** against the numbers printed in Blaker (2000), Table 1: mean coverage, minimum coverage and
+  average width at n = 5, 10, 30, 50 for the acceptability interval (and for Clopper–Pearson, adjusted Wald and
+  Wilson alongside it) all reproduce to the printed three decimals (the paper's minimum-coverage entries come from a
+  grid of p, so two of them sit up to 0.002 above the exact infimum computed here). See
+  `tests/test_primary_sources.py`.
 - Exact ⇒ conservative relative to {doc}`Wilson <wilson>`. Choose Blaker when you specifically want the
   guarantee; it dominates {doc}`Clopper–Pearson <exact>` on width. See {doc}`../theory/04_exact_and_discreteness`.
 :::

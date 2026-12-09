@@ -3,7 +3,119 @@
 All notable changes to **binomcikit** are recorded here. Format loosely follows
 [Keep a Changelog](https://keepachangelog.com/); versions follow SemVer.
 
-## [Unreleased] — Phase 1 (in progress)
+## [6.0.0] — release candidate (not yet published)
+**Scope of this release.** 6.0.0 is the first release under the policy in `docs/versioning.md`. The stability promise covers **inference for a single binomial
+proportion**. Everything added since 3.0.8 for other problems is **preview** (see `docs/preview.md`): `diff_interval` and the other two-sample functions, the paired,
+ratio / non-inferiority / Mantel-Haenszel, Poisson, hypergeometric, seroprevalence, PPV/NPV, pooled-testing and differential-privacy functions. Preview functions work
+as documented but emit a `PreviewWarning` once per function, carry a preview note in their docstring, and may change in a minor release. The version skips 4.x and 5.x on purpose.
+### Fixed — release checks (2026-12-08)
+- `method="admissible"` could return a non-admissible (needlessly wide) interval with SciPy 1.18: the upper-limit search re-tested a point lying exactly on the
+  tolerance, so rounding decided the result (n = 30, alpha = 0.05: total length 8.7806 instead of 8.7726). Coverage was never below nominal.
+- 16 hand-written API reference pages were excluded by the `reference/` rule in `.gitignore` and never reached the published docs.
+- CI: the mypy job installs `[plots]`; the benchmark gate times the reference commit on the same runner.
+
+### Fixed — input handling (2026-10-04)
+- **numpy and pandas counts were rejected.** `bk.ci(np.int64(3), np.int64(20))`, `bk.ciwd(np.int64(20), 0.05)` and `bk.covpwd(..., a=np.int64(1), ...)` raised
+  `ValueError` because the validators tested `isinstance(x, (int, float))`. They now accept any real number type, so `df["ok"].sum()` works.
+- **Whole-number floats and small dtypes.** Count-like arguments (`n`, `x`, `h`, `B`, and the two-sample and paired counts) given as numpy scalars or whole-number floats are converted to plain `int`
+  at every public entry point. Before, the dtype of the output column followed the input type, and an unsigned or small integer could overflow in the interval arithmetic (`np.uint8(255) + 1`).
+- `h` is accepted as a whole number everywhere (`cialr(20, 0.05, 2.0)` raised while `ciawd(20, 0.05, 2.0)` did not); 2.5 is still rejected.
+- **A NaN `alpha` was accepted** by every interval function (the range test `alpha > 1 or alpha < 0` is false for NaN) and produced a table of NaN limits; it now raises `ValueError`.
+- Tests: `tests/test_input_types.py`.
+### Added — release hardening (2026-10-04)
+- **Independent oracle for the evaluation families** (`tests/test_metric_engine_oracle.py`, 83 tests): every `covp*`, `length*`, `err*` and `pcopbi*` function (19 interval variants each) is compared with a brute-force
+  implementation written from the definition and fed the limits of the matching `ci*` function. Verifies the wiring of the adjusted, continuity-corrected and Bayesian variants, which the older tests only checked for plausibility. No discrepancy was found.
+- `binomcikit.PREVIEW`, `PreviewWarning`, `is_preview()`; `BINOMCIKIT_PREVIEW_WARNINGS=0` silences the warning. Docs: `docs/preview.md`; `docs/versioning.md` is now in force.
+- `docs/methods/properties.md` and `tests/test_method_properties.py`: six structural properties (finite, in range, ordered, monotone in x, contains x/n, nested in alpha) measured for
+  every deterministic method on n = 1..60 and alpha = 0.01..0.2 and pinned; 37 of 52 satisfy all six, and the exceptions are documented, not bugs. `tools/gen_method_properties.py` regenerates the table.
+- `tools/gen_reference_pages.py` now writes an orphan index (the old one made incremental `-W` docs builds fail with "document isn't included in any toctree").
+- Classifiers: Python 3.13, "Production/Stable"; project description updated.
+## Unreleased material that is now part of 6.0.0 (see the entries below)
+### Added — proportions under differential privacy (2026-10-04)
+- New module `binomcikit.dp`: `dp_interval(released, n, alpha, method, mechanism, epsilon, sigma2)` with `"bayes-jeffreys"`, `"bayes-uniform"`, `"exact"`, `"wald-dp"`, `"wilson-dp"` for the Laplace and (Bayesian, exact) discrete Gaussian
+  mechanisms, and `dp_release` for simulation (Kao & Reiter 2025, arXiv:2511.02227 v3). Deterministic: the posterior is computed by quadrature (not Gibbs) and the exact interval by closed-form tail probabilities (not simulation).
+  The paper has no tabulated values; tests use limiting cases (no noise: Beta quantiles; exact -> mid-P to 1e-9; discrete Gaussian -> Clopper-Pearson), the tail-crossing equations, and simulated coverage (exact >= 95%, Bayes near nominal).
+  The paper's eqs. (17)-(18) have min/max swapped; the Clopper-Pearson logic is implemented. Not implemented: clipped-release (truncated noise) variants; Hall et al. 2026 was not found. Guide: `docs/methods/differential_privacy.md`.
+### Added — pooled (group) testing (2026-10-04)
+- New module `binomcikit.pooled`: `pooled_estimate(x, n, m, method)` (`"mle"`, `"firth"`, `"burrows"`, `"gart"`; unequal pool sizes allowed) and `pooled_interval(..., method)` (`"exact"` for one pool size, `"lr"`, `"score"`, `"wald"`),
+  after Hepworth & Biggerstaff (2017, JABES 22, 602-614). Reproduced by exact enumeration: Brookmeyer's MLE 0.00844 and relative biases 243% / 0.43% / -1.81%, the three psi values (0.211, 0.183, 0.0105), Firth +0.17% and Gart -2.39%
+  at psi for the 7x100 design, and Gart's -1.46% for the 55 105 255 506 design; Firth equals Burrows for equal pools. The paper's printed score function has a garbled sign in the extracted text; the code uses the derivative of the log-likelihood.
+  The intervals are standard constructions tested by their defining equations and exact coverage, not from the paper. No Firth-based interval (the 2026 paper named in the TODO was not found). Guide: `docs/methods/pooled_testing.md`.
+### Added — PPV / NPV intervals (2026-10-04)
+- New module `binomcikit.predictive`: `predictive_value_interval(x1, n1, x0, n0, prevalence, alpha, method)` with `"gart-nam"` (skewness-corrected score ratio interval), `"fieller"`, `"delta"` and `"mover-j"`, and
+  `ratio_interval`. The CIfinder R package's worked example (31/34, 32/44, prevalence 0.07) reproduces to 6 decimals for Gart-Nam, Fieller and delta; the Gart-Nam match needs the skewness term and no N/(N-1)
+  variance factor (found by testing the four combinations). MOVER-J is checked for consistency only. Not implemented: bootstrap (the package's example was not reproduced by a plain percentile bootstrap), Walter, Pepe, continuity-corrected Zhou. Guide: `docs/methods/predictive_values.md`.
+### Added — closed-form empirical-Bernstein confidence sequence (2026-10-04)
+- `bk.cibetseq(..., method="ceb")` (Chugg & Ramdas 2025, arXiv:2512.21300, Theorem 3.3, `kappa` default 0.25) and `method="ceb-exact"` (their Proposition 3.1 mixture, by root finding). The closed form is
+  a superset of the exact sequence from its start time t0 (checked), differs from it by < 3e-4 on 0/1 data, the log-integral `I(y; v)` matches numerical quadrature, and anytime coverage is
+  <= 5% in 300-stream simulations for both. Not checked against the authors' code or tables (none available offline); validation is by construction and simulation.
+### Added — prevalence with an imperfect test (2026-10-04)
+- New module `binomcikit.seroprevalence`: `seroprevalence_interval(x, n, alpha, method)` with `"delta"`, `"projection"`, `"score"`, `"phi"` and `"lr"`, plus `prevalence_estimate` and `constrained_mle`
+  (DiCiccio, Ritzwoller, Romano & Shaikh 2022). On the Santa Clara data the delta interval [0.003, 0.022] and the score / linear-statistic inversions [0, 0.020] and the projection upper end 0.028 reproduce
+  the paper's Tables 1, 2 and 4. Documented non-reproductions: the paper's projection lower end 0.001 does not follow from its Clopper-Pearson box, and the likelihood-ratio upper end is 0.0201 (paper 0.021).
+  Not implemented: the bootstrap finite-sample-valid grid interval, the recentred statistic R~n and Cai et al. (2023). Guide: `docs/methods/seroprevalence.md`.
+### Added — exact unconditional two-proportion intervals, mean Pratt, primary-source tests (2026-10-04)
+- **Exact unconditional intervals for p1 − p2** (`binomcikit.twoprop_exact`; `bk.diff_interval(..., method=)`): `"chan-zhang"` (two one-sided
+  score tests), `"agresti-min"` (one two-sided score test) and `"santner-snell"` (tail method on p̂1 − p̂2). Coverage is at least 1 − α for every
+  (p1, p2). Reproduces Chan & Zhang (1999) Table 1 (seven examples), Agresti & Min (2001) Table 3 (44 limits), Santner & Snell (1980) Table 3,
+  and Fagerland et al. (2011) Table 3. Refuses tables above `max_cells` (default 30 000). Documented disagreements: Agresti & Min's Santner–Snell
+  column and Fagerland's Santner–Snell cell are 0.003–0.007 wider than the original paper's tail method (see `docs/methods/two_proportions.md`).
+- New registry method `"mean-pratt"` (Vollset 1993): the average of Pratt's limits for neighbouring outcomes, a closed-form stand-in for mid-P;
+  reproduces Vollset's Table I.
+- New registry method `"andersson-nerman"` (Andersson 2024, eq. 7; aliases `an`, `andersson`): closed-form interval from the covariance-corrected Wald pivot. Its
+  coverage is provably at least Wilson's (Theorem 3.1; checked by exact enumeration for n = 10, 25, 60), at the cost of a longer interval. Reproduces the paper's
+  expected length 0.3063 (n = 40, p = 0.5; Wilson 0.2926). Needs n > z² to stay inside [0, 1].
+- New registry methods `"guan"` (Guan 2012 eq. 8, parameter `a`, default 0.3; `a = 1/4` is Wilson; aliases `generalized-score`) and `"wald-bs"` (Blyth–Still Wald, Vollset's `WBS`, Guan eq. 3).
+  `wald-bs` reproduces Vollset's Table I row (n = 10, 100, 1000); `guan` is tested against its own Theorem 1 coverage identity, equals Wilson at `a = 1/4`, and removes Wilson's spike near 0. 
+- New registry method `"admissible"` (aliases `refined-cp`, `wang`): Wang's admissible exact interval, the refined Clopper–Pearson (Wang 2014; fast algorithm of Wang, Yu & Zhang 2025).
+  Unique, exact (infimum coverage = 1 − α), a subset of Clopper–Pearson at every x. Reproduces Wang's Table 1 (n = 8) and Table 2 (total lengths), the n = 1000 / 1001 middle
+  outcomes and the 2 514-death example. Cost ~O(n²): 1 s at n = 100, 45 s at n = 1000. 44 registry methods in all.
+- New registry method `"lco"` (alias `schilling-doi`): the Length/Coverage Optimal exact interval (Schilling & Doi 2014), with the transitions between acceptance curves located exactly
+  rather than on a 1e-6 grid, and `adjust="mean"` for the paper's mean-coverage-adjusted variant. Reproduces the n = 20 worked example, Table 1 (all rows) and Table 2 (all 15 values),
+  the n = 12 coverage comparison and the n = 21 nesting violation. Finding: `"bsc"` is exact but has larger total length than LCO in 14 of 180 cases (n <= 60), by up to 0.014. 45 registry methods in all.
+- `bk.diff_interval` gains `"eo"` (Mohammed's elliptically optimal interval; verified against every number of the preprint's Tables 2-3 and its Fig. 9 intervals), `"fiducial"` (Krishnamoorthy et al., infimum coverage 0) and the optimal exact intervals
+  `"mp"`, `"mp-improved"`, `"mp-final"` (Cao, Wang & Xie 2025: most probable test + the h-function method; new module `binomcikit.twoprop_optimal`, small samples). Cao et al.'s Tables 4-6 reproduce for the hybrid-score, fiducial,
+  Agresti-Min and MP-C0 intervals and for the Agresti-Min and converged hybrid-score improvements; our improvement of the MP interval is 0.9% longer than Table 4 at n = 5 (0.02% at n = 18), documented.
+- New module `binomcikit.effects`: `risk_ratio_interval` (Katz, Miettinen-Nurminen score), `odds_ratio_interval` (Woolf, score, conditional exact), `effect_measures`, `noninferiority_test`
+  (Farrington-Manning / Miettinen-Nurminen score test of a non-zero difference or non-unit ratio / odds ratio), `equivalence_test` (TOST) and `mantel_haenszel` (CMH test, pooled OR and RR with intervals).
+  Reproduces Miettinen & Nurminen's examples 5-6; the score intervals agree with statsmodels to 4 decimals, the exact odds-ratio interval with scipy, Mantel-Haenszel with statsmodels' StratifiedTable.
+- New module `binomcikit.paired` for **two paired proportions** (before/after; two tests or two models on the same items): `paired_table`, `paired_test` / `paired_tests` (19 tests from
+  Roldan-Nofuentes, Sheth & Vera-Vera 2024: conditional exact, mid-P, the McNemar family incl. Edwards, Bennett-Underwood and three continuity corrections, Wald, modified Wald, likelihood-ratio, Suissa-Shuster
+  unconditional exact, Lu's unconditional and revised McNemar and LR tests, Haber, Lui's relative-risk test), `paired_diff_interval` (score, derived and validated by exact coverage; Wald) and
+  `paired_odds_interval` (exact conditional). The paper's worked example reproduces for MT, WT, MWT, LRT and RRT (sensitivities and specificities); its printed ODT/ODMT formulas cannot be reconciled with its own
+  example, so those tests are not implemented. One printed p-value (MWT, 0.0403) is inconsistent with its statistic (0.0435).
+- Exact unconditional difference intervals gain the **Berger-Boos restriction**: `bk.diff_interval(..., method="chan-zhang"|"agresti-min"|"santner-snell", berger_boos=gamma)` searches the nuisance parameter only over the
+  range compatible with two Clopper-Pearson (1 - gamma) intervals and reduces each tail's size by gamma (Chan & Zhang 1999 section 4). Reproduces Chan & Zhang's Table 1 for both the
+  unrestricted and the gamma = 0.001 columns (28 limits); coverage >= 1 - alpha checked over a (p1, p2) grid.
+- New modules `binomcikit.poisson` (`poisson_interval`, `poisson_limits`) and `binomcikit.hypergeom` (`hypergeom_interval/limits` for a finite-population count M, `hypergeom_N_interval/limits` for a
+  population size N): Garwood, mid-P, score, Jeffreys, locally correct (LAC; Garthwaite et al. 2026) and Wang's admissible interval for a Poisson mean; Konijn's and Wang's admissible intervals for the hypergeometric.
+  Reproduces Garthwaite et al.'s Tables 1-2 (50 limits, 20 average coverages, the length ranking) and Wang et al.'s examples (x = 0, 1, 1000, 1522 earthquakes; the ISO 9001 survey [101837, 113954]; capture-recapture [1293, 2893]).
+  Brute force over every integer parameter value confirms exactness and that no limit can be tightened. Not implemented: LAC for the negative binomial and logit examples, hypergeometric LAC (discrete parameter).
+- Planning: `sample_size(..., criterion="worst")` / `bk.sample_size_worst` (smallest n whose worst-case width over every x is within the target; Bu & Sun 2024, all five Table II
+  sizes reproduce), `bk.sample_size_okamoto` (`criterion="okamoto"`), and McGrath & Burke (2024) relative-margin planning: `bk.sample_size_relative` (Table 1),
+  `bk.relative_margin_performance` (exact coverage and expected relative margin; Tables 7, 9, 13), `bk.sample_size_stable` (Table 11, schemes C/D/E).
+- Criteria: `bk.prior_expected_width` (Yang, Kang & Puza 2023; all 120 table values reproduce), `bk.interval_score`, `bk.expected_interval_score`,
+  `bk.integrated_interval_score` (Hofer & Held 2022; exact incomplete-beta closed forms, uniform or Jeffreys weight). `bk.recommend` gains `pew`,
+  `interval_score`, `interval_score_jeffreys` columns, `by=` those, and `prior=`.
+- New level-tuned intervals (Konietschke & Brunner 2026; Reiczigel 2003): registry methods `"wilson-tuned"`, `"agresti-coull-tuned"`, `"logit-tuned"`,
+  `"clopper-pearson-tuned"` with `tune="acd"` (average coverage exactly 1 − α, an exact root) or `"l2"` (minimum integrated squared deviation), an explicit
+  `gamma=` override, and `bk.tune_gamma(n, alpha, family, criterion)`. Reproduces the paper's Table 2 (all bounds, n = 10) and Table 1 (γ\*, coverage
+  metrics); the L2 optimum agrees to ~0.003–0.006 in γ and has equal or lower risk than the paper's printed one for three of four families. 43 registry methods in all.
+- `tests/test_primary_sources.py`: golden tests read from the page images of Vollset (1993) Table I, Newcombe (1998) Table I, Brown–Cai–DasGupta
+  (2001) Table 4, Miettinen & Nurminen (1985) Examples 1–4, Fagerland et al. (2011) Table 3, Blaker (2000) Table 1, Sterne (1954) (260 limits) and
+  Casella (1986) Table 1 (210 endpoints). Two published values are misprints and are asserted as such with the reason (Vollset's arcsine cell 0.2097;
+  Casella's l₇ = 0.517 for n = 7, α = 0.01, which would break coverage at θ = 0.5); Fagerland's "Miettinen–Nurminen" row is the uncorrected Mee interval.
+- Confirmed from the primary texts: Vollset defines the lower Pratt limit as 1 − P_u(n − x) (so DescTools'/DBCI's lower formula is not Pratt's), and
+  Brown–Cai–DasGupta prescribe a symmetric (mirror) modification for the modified-Wilson upper limit (so DBCI's missing `1 −` is a bug).
+- `paper-explorer/scripts/recent_scan.py` (OpenAlex + arXiv + citers of anchor papers, title-first relevance) and `planning/RECENT_PAPERS_TO_DOWNLOAD.md`.
+### Documentation and planning — paper review (2026-10-04)
+- `planning/PAPER_LIBRARY.md`: the 79 requested papers merged into one list. 67 arrived in `research/` and were read; 12 are missing and listed with their value. Per paper: how deeply it was read, how it helps, and what could be tested against it. Ranked backlog of 18 items; open items copied to `planning/TODO_COMPETITOR_REPOS_AND_OPEN_ITEMS.md` section 3.
+- Findings that change what we said before: `pratt` is the Paulson–Camp cube-root inversion (Pratt 1968, Part II, eq. 10.6), not an inversion of the Peizer–Pratt z-statistics; Guan (2012) is a "generalized score" interval, not a "modified Wilson"; McGrath & Burke (2024) is a planning rule, not an interval; Andersson–Nerman and Schilling–Doi LCO, listed as "text unavailable", are fully specified; the Hawila–Berg interval is not exact and should not be implemented; Zieliński's (2022) interval is exact only on average over θ₁.
+- Numerical checks run during the review (not yet in the test suite): Andersson–Nerman expected length 0.3063; Konietschke–Brunner tuned-Wilson table; Yang et al. prior-expected-width and 16/17 tables; Bu & Sun's five worst-case Clopper–Pearson sample sizes; Mattner's Theorem 4.1 (0 violations in 12,972 cases); Willink's one-sided columns (48 of 48 cells); Cao et al.'s two Agresti–Min intervals; Wang's Blyth–Still–Casella column. They become tests as the corresponding methods are implemented.
+### Fixed — Markdown sources (2026-10-04)
+- `docs/faq.md`: `\theta`/`\alpha` had become TAB/BEL characters; `planning/MISSING_METHODS.md`: double-encoded text and a BOM; five display-math blocks
+  (`bayes`, `blaker` ×2, `bootstrap`, `waldt`) were glued to the prose below them and rendered as garbled inline math; a `{doc}` link with `$x$`
+  in its text; MyST roles in an autodoc docstring. `tests/test_docs_hygiene.py` guards these (and Python docstrings) from now on.
 ### Added — two proportions, performance gate, property tests (2026-10-03)
 - **Difference of two independent proportions** (`binomcikit.twoprop`: `diff_interval`, `diff_ci`, `list_diff_methods`): Wald, Wald-cc,
   Agresti–Caffo, Newcombe hybrid score (±cc), Mee and Miettinen–Nurminen score intervals, plus Haldane, Jeffreys–Perks, Hauck–Anderson,

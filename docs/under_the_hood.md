@@ -102,14 +102,9 @@ old approach's unreliable convergence). New regression tests in `tests/test_gold
 (`test_lr_correct_at_large_n`, `test_cialr_correct_at_moderately_large_n`, and siblings) lock this in at
 the scale where it broke; the pre-existing `n=5` golden-value tests still pass unchanged.
 
-**Known issue, found during the audit above, not yet fixed (much lower severity): Blaker's root-find can
-crash at alpha extremely close to 1.** `ciblaker`/`ciblakerx` raise `ValueError: f(a) and f(b) must have
-different signs` for `alpha` roughly above `1 - 1e-10` (verified: fails at `1 - 1e-10`, works at
-`1 - 1e-9`) — an essentially meaningless confidence level in practice (a "~0%-confidence interval"), so
-no code in this package ever requests `alpha` that close to 1; `binomcikit.access._rejects` (used by
-`pvalue`/`reject`/`sample_size`/`power`) already guards against it defensively (catches the exception and
-treats it as "rejected"), and none of those functions' own internal searches go anywhere near this
-boundary. A direct call to `ciblaker(n, alpha)` with an adversarially extreme `alpha` would still hit it.
+**Update (2026-10-04): the Blaker root-find crash at `alpha` very close to 1 no longer reproduces.** The audit above found that
+`ciblaker`/`ciblakerx` raised `ValueError: f(a) and f(b) must have different signs` for `alpha` above roughly `1 - 1e-10`; calls at
+`1 - 1e-9`, `1 - 1e-10` and `1 - 1e-12` now return a table without error. The guard in `binomcikit.access._rejects` is kept as a harmless precaution.
 Not investigated further this session — low practical impact, and Blaker's own root-finding is a
 different code path from the LR bug above (not the same root cause).
 

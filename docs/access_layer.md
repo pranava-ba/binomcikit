@@ -91,6 +91,26 @@ method that is narrow merely because it {term}`under-covers <coverage>` (Wald, A
 technicality. The returned table carries `mean_coverage`, `min_coverage`, `mean_length` and an
 `adequate` flag so you can see the trade-off yourself.
 
+Two further criteria rank methods by *what the data are likely to be* rather than over a flat grid of $p$:
+
+```python
+bk.recommend(n=20, by="pew", prior=(2, 10))     # prior expected width (Yang, Kang & Puza 2023)
+bk.recommend(n=20, by="interval_score")         # expected interval score, uniform weight on p
+bk.recommend(n=20, by="interval_score_jeffreys")  # ... weighted towards the extremes
+```
+
+* The **prior expected width** (`bk.prior_expected_width`) is $\sum_x m(x)\,(U_x-L_x)$, where $m$ is the beta-binomial
+  predictive probability of $x$ when $p\sim\mathrm{Beta}(a,b)$: the width you should *expect* if your prior is right. With
+  `Beta(1, 1)` it is just the mean width over $x$. It reproduces all 120 values of Yang et al.'s Tables 1 and 2.
+* The **interval score** (`bk.interval_score`, `bk.expected_interval_score`, `bk.integrated_interval_score`) of
+  Hofer & Held (2022) is the width plus $2/\alpha$ times how far the true $p$ lies outside the interval. It is a *proper*
+  scoring rule, so it charges for the *amount* of non-coverage and not just its frequency. Integrated uniformly it prefers Wilson;
+  with weight on extreme $p$ (the Jeffreys weight) it prefers the Jeffreys interval, which is what the paper reports. Both
+  integrals are exact (incomplete-beta closed forms), not simulated.
+
+`recommend` always carries the `pew`, `interval_score` and `interval_score_jeffreys` columns, and (like `by="length"`) puts
+adequately-covering methods first when sorting by them.
+
 ## Testing a hypothesis — `pvalue`, `reject`
 
 :::{admonition} New in binomcikit
@@ -165,6 +185,12 @@ is no wider than `width`, evaluated at the `x` nearest `p0 * n` — the standard
 guess a proportion `p0` (default `0.5`, the worst case — every method's CI is widest there), and ask how
 big a sample makes its CI tight enough. Found by binary search (width shrinks monotonically in `n`), so
 it's the *exact* answer for that method's real CI, not an approximation borrowed from Wald.
+
+Two further criteria are one keyword away (see {doc}`planning` for the worked tables):
+`sample_size(width, alpha, method="exact", criterion="worst")` is the smallest `n` whose width is within
+`width` for **every** outcome `x` (Bu & Sun 2024; no guess of `p0` needed), and `criterion="okamoto"` returns the
+distribution-free Okamoto size. For rare events plan with a margin *relative* to `p`:
+`bk.sample_size_relative`, `bk.sample_size_stable`, `bk.relative_margin_performance` (McGrath & Burke 2024).
 
 `power(n, theta0, p_true, alpha=0.05, method="wilson")` is the {term}`CI-test duality` companion to
 {doc}`pvalue <access_layer>` above: the probability of rejecting `theta0` if the *true* proportion is

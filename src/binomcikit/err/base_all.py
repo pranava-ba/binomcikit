@@ -14,6 +14,7 @@ import numpy as np
 import pandas as pd
 import scipy.stats as stats
 
+from .._validate import is_real
 from ..ci import cias, ciblaker, ciboot, ciex, cilr, cilt, cisc, citw, ciwd
 
 
@@ -26,13 +27,13 @@ def _validate(n, alp, phi, f):
         raise ValueError("'phi' is missing")
     if f is None:
         raise ValueError("'f' is missing")
-    if not isinstance(n, (int, float)) or n <= 0:
+    if not is_real(n) or n <= 0:
         raise ValueError("'n' has to be greater than 0")
     if not 0 <= alp <= 1:
         raise ValueError("'alpha' has to be between 0 and 1")
-    if not isinstance(phi, (int, float)) or not 0 <= phi <= 1:
+    if not is_real(phi) or not 0 <= phi <= 1:
         raise ValueError("Null hypothesis 'phi' has to be between 0 and 1")
-    if not isinstance(f, (int, float)):
+    if not is_real(f):
         raise ValueError("'f' has to be numeric value")
 
 

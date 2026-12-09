@@ -7,6 +7,7 @@ The ``a1, a2`` prior defines the credible interval; ``a, b`` the simulation prio
 
 import pandas as pd
 
+from .._validate import is_real
 from ..ci import ciba
 from .base_all import _beta_hp, _expl_series, _expl_summary, _validate
 
@@ -14,9 +15,9 @@ from .base_all import _beta_hp, _expl_series, _expl_summary, _validate
 def lengthba(n, alp, a, b, a1, a2, seed=None):
     """Expected length of the Bayesian credible interval (R lengthBA)."""
     _validate(n, alp, a, b)
-    if not isinstance(a1, (int, float)) or a1 < 0:
+    if not is_real(a1) or a1 < 0:
         raise ValueError("'a1' has to be greater than or equal to 0")
-    if not isinstance(a2, (int, float)) or a2 < 0:
+    if not is_real(a2) or a2 < 0:
         raise ValueError("'a2' has to be greater than or equal to 0")
 
     ba = ciba(n, alp, a1, a2)

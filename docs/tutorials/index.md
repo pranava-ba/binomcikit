@@ -25,6 +25,18 @@ concepts it uses.
 5. **{doc}`Sizing and comparing an LLM eval benchmark <llm_eval_benchmark>`** — a 5-point gap on 100
    questions looks real; `bk.power` shows you have roughly a 1-in-5 chance of having caught it at all.
 
+## Other problems
+
+The tutorials above use a single proportion or two groups. For other problems the method guides have worked
+examples: {doc}`paired data <../methods/paired>` (comparing two models on the same questions),
+{doc}`ratios and non-inferiority <../methods/ratio_noninferiority>`, {doc}`counts <../methods/poisson_hypergeometric>`,
+{doc}`prevalence from an imperfect test <../methods/seroprevalence>`, {doc}`PPV and NPV <../methods/predictive_values>`,
+{doc}`pooled testing <../methods/pooled_testing>` and {doc}`private releases <../methods/differential_privacy>`.
+The {doc}`method-selection guide <../method_selection>` starts from "what is your problem?".
+
+6. **{doc}`Two models, one test set <paired_models>`** — the same 78 versus 83 on the *same* 100 questions, where the overlap of the
+   models' errors, not the two scores, decides how strong the evidence is.
+
 ## Cookbook
 
 **{doc}`Copy-paste recipes <cookbook>`** — one-liners for the common tasks: an interval from counts or
@@ -39,5 +51,6 @@ quality_control
 zero_events
 choosing_a_method
 llm_eval_benchmark
+paired_models
 cookbook
 ```

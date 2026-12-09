@@ -26,6 +26,10 @@ models are routinely reported as different while their intervals overlap. Most e
 the bare percentage and stop there.
 :::
 
+```{note}
+If both models answered the *same* questions, the data are paired and {doc}`paired_models` is the better analysis; this page treats the two scores as independent.
+```
+
 ## Choosing a method
 
 Model A's {doc}`Wald <../methods/wald>` interval and its {doc}`Wilson <../methods/wilson>` interval
@@ -84,6 +88,27 @@ conventional 80%-power line (dashed) is crossed at **n ≈ 506** — well past t
 this scenario started from.
 ```
 
+## If both models saw the same questions: use a paired comparison
+
+Everything above treats the two models as *independent* samples. Most evals are not: both models answer the **same** 100
+questions, so their results are paired, and what carries the information is the questions on which they *disagree*. Build the
+2 × 2 table from the two pass/fail vectors with `bk.paired_table(a_correct, b_correct)`; here it is written out
+(70 questions both pass, 8 only A, 13 only B, 9 neither — which reproduces 78/100 and 83/100):
+
+```{code-cell} python
+tab = (70, 8, 13, 9)                    # n11, n12 (only A), n21 (only B), n22
+print("mid-P exact test:", bk.paired_test(*tab, "mid-p"))
+print("McNemar test    :", bk.paired_test(*tab, "mcnemar"))
+lo, hi = bk.paired_diff_interval(*tab)  # A minus B, score interval
+print(f"A - B = {(tab[1] - tab[2]) / sum(tab):+.2f}, 95% interval ({lo:+.3f}, {hi:+.3f})")
+```
+
+Only 21 of the 100 questions discriminate between the models, and they split 8 to 13: nowhere near enough to call B
+better (the p-values are 0.27–0.29). If the models agreed on more questions the same 5-point gap would be *more* convincing —
+with only 3 questions on which A beats B and 8 the other way (75 both pass, 14 neither) the same marginals give a
+two-sided p of 0.15 — so the paired test uses information that two separate intervals throw away. See
+{doc}`../methods/paired` for the nineteen tests, which to choose at which sample size, and the intervals.
+
 ## How to report it
 
 > Model B scored 5 points higher than Model A (83% vs. 78%, n=100), but the 95% confidence intervals
@@ -109,6 +134,10 @@ in the binomcikit repository.
 - **Picking a benchmark size after seeing the result** ("we ran 100, it looked significant, we
   stopped") inflates false positives — decide the size with `bk.sample_size`/`bk.power` *before*
   collecting results, not after.
+
+- **Reaching for conformal prediction to certify a pass rate.** Training-conditional conformal prediction does
+  not give a valid guarantee for a Bernoulli probability; Clopper–Pearson-type bounds do (Coppola & Mazo 2025,
+  *On training-conditional conformal prediction and binomial proportion confidence intervals*).
 
 ## Try it yourself
 

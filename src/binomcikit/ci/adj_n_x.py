@@ -3,6 +3,8 @@ import pandas as pd
 import scipy.optimize as optimize
 import scipy.stats as stats
 
+from .._validate import is_real, is_whole
+
 
 def ciawdx(x, n, alp, h):
     # Input validation
@@ -14,13 +16,13 @@ def ciawdx(x, n, alp, h):
         raise ValueError("'alpha' is missing")
     if h is None:
         raise ValueError("'h' is missing")
-    if not isinstance(x, (int, float)) or x < 0 or x > n or len([x]) > 1:
+    if not is_real(x) or x < 0 or x > n or len([x]) > 1:
         raise ValueError("'x' has to be a positive integer between 0 and n")
-    if not isinstance(n, (int, float)) or n <= 0 or len([n]) > 1:
+    if not is_real(n) or n <= 0 or len([n]) > 1:
         raise ValueError("'n' has to be greater than 0")
-    if alp > 1 or alp < 0 or len([alp]) > 1:
+    if not 0 <= alp <= 1 or len([alp]) > 1:
         raise ValueError("'alpha' has to be between 0 and 1")
-    if not isinstance(h, (int, float)) or h < 0 or len([h]) > 1:
+    if not is_real(h) or h < 0 or len([h]) > 1:
         raise ValueError("'h' has to be greater than or equal to 0")
 
     # Calculate critical values
@@ -69,13 +71,13 @@ def ciascx(x, n, alp, h):
         raise ValueError("'alpha' is missing")
     if h is None:
         raise ValueError("'h' is missing")
-    if not isinstance(x, (int, float)) or x < 0 or x > n or len([x]) > 1:
+    if not is_real(x) or x < 0 or x > n or len([x]) > 1:
         raise ValueError("'x' has to be a positive integer between 0 and n")
-    if not isinstance(n, (int, float)) or n <= 0 or len([n]) > 1:
+    if not is_real(n) or n <= 0 or len([n]) > 1:
         raise ValueError("'n' has to be greater than 0")
-    if alp > 1 or alp < 0 or len([alp]) > 1:
+    if not 0 <= alp <= 1 or len([alp]) > 1:
         raise ValueError("'alpha' has to be between 0 and 1")
-    if not isinstance(h, (int, float)) or h < 0 or len([h]) > 1:
+    if not is_real(h) or h < 0 or len([h]) > 1:
         raise ValueError("'h' has to be greater than or equal to 0")
 
     # Calculate critical values
@@ -126,13 +128,13 @@ def ciaasx(x, n, alp, h):
         raise ValueError("'alpha' is missing")
     if h is None:
         raise ValueError("'h' is missing")
-    if not isinstance(x, (int, float)) or x < 0 or x > n or len([x]) > 1:
+    if not is_real(x) or x < 0 or x > n or len([x]) > 1:
         raise ValueError("'x' has to be a positive integer between 0 and n")
-    if not isinstance(n, (int, float)) or n <= 0 or len([n]) > 1:
+    if not is_real(n) or n <= 0 or len([n]) > 1:
         raise ValueError("'n' has to be greater than 0")
-    if alp > 1 or alp < 0 or len([alp]) > 1:
+    if not 0 <= alp <= 1 or len([alp]) > 1:
         raise ValueError("'alpha' has to be between 0 and 1")
-    if not isinstance(h, (int, float)) or h < 0 or len([h]) > 1:
+    if not is_real(h) or h < 0 or len([h]) > 1:
         raise ValueError("'h' has to be greater than or equal to 0")
 
     # Calculate critical values
@@ -180,13 +182,13 @@ def cialrx(x, n, alp, h):
         raise ValueError("'alpha' is missing")
     if h is None:
         raise ValueError("'h' is missing")
-    if not isinstance(x, (int, float)) or x < 0 or x > n or len([x]) > 1:
+    if not is_real(x) or x < 0 or x > n or len([x]) > 1:
         raise ValueError("'x' has to be a positive integer between 0 and n")
-    if not isinstance(n, (int, float)) or n <= 0 or len([n]) > 1:
+    if not is_real(n) or n <= 0 or len([n]) > 1:
         raise ValueError("'n' has to be greater than 0")
-    if alp > 1 or alp < 0 or len([alp]) > 1:
+    if not 0 <= alp <= 1 or len([alp]) > 1:
         raise ValueError("'alpha' has to be between 0 and 1")
-    if not isinstance(h, int) or h < 0 or len([h]) > 1:
+    if not is_whole(h) or h < 0 or len([h]) > 1:
         raise ValueError("'h' has to be an integer greater than or equal to 0")
 
     # Calculate critical values
@@ -247,13 +249,13 @@ def ciatwx(x, n, alp, h):
         raise ValueError("'alpha' is missing")
     if h is None:
         raise ValueError("'h' is missing")
-    if not isinstance(x, (int, float)) or x < 0 or x > n or len([x]) > 1:
+    if not is_real(x) or x < 0 or x > n or len([x]) > 1:
         raise ValueError("'x' has to be a positive integer between 0 and n")
-    if not isinstance(n, (int, float)) or n <= 0 or len([n]) > 1:
+    if not is_real(n) or n <= 0 or len([n]) > 1:
         raise ValueError("'n' has to be greater than 0")
-    if alp > 1 or alp < 0 or len([alp]) > 1:
+    if not 0 <= alp <= 1 or len([alp]) > 1:
         raise ValueError("'alpha' has to be between 0 and 1")
-    if not isinstance(h, (int, float)) or h < 0 or len([h]) > 1:
+    if not is_real(h) or h < 0 or len([h]) > 1:
         raise ValueError("'h' has to be greater than or equal to 0")
 
     # Calculate modified t-adj Wald method
@@ -316,13 +318,13 @@ def cialtx(x, n, alp, h):
         raise ValueError("'alpha' is missing")
     if h is None:
         raise ValueError("'h' is missing")
-    if not isinstance(x, (int, float)) or x < 0 or x > n or len([x]) > 1:
+    if not is_real(x) or x < 0 or x > n or len([x]) > 1:
         raise ValueError("'x' has to be a positive integer between 0 and n")
-    if not isinstance(n, (int, float)) or n <= 0 or len([n]) > 1:
+    if not is_real(n) or n <= 0 or len([n]) > 1:
         raise ValueError("'n' has to be greater than 0")
-    if alp > 1 or alp < 0 or len([alp]) > 1:
+    if not 0 <= alp <= 1 or len([alp]) > 1:
         raise ValueError("'alpha' has to be between 0 and 1")
-    if not isinstance(h, (int, float)) or h < 0 or len([h]) > 1:
+    if not is_real(h) or h < 0 or len([h]) > 1:
         raise ValueError("'h' has to be greater than or equal to 0")
 
     # Calculate critical values
@@ -373,13 +375,13 @@ def ciaallx(x, n, alp, h):
     if h is None:
         raise ValueError("'h' is missing")
 
-    if not isinstance(x, (int, float)) or x < 0 or x > n:
+    if not is_real(x) or x < 0 or x > n:
         raise ValueError("'x' has to be a positive integer between 0 and n")
-    if not isinstance(n, (int, float)) or n <= 0:
+    if not is_real(n) or n <= 0:
         raise ValueError("'n' has to be greater than 0")
-    if not isinstance(alp, (int, float)) or alp <= 0 or alp >= 1:
+    if not is_real(alp) or alp <= 0 or alp >= 1:
         raise ValueError("'alpha' has to be between 0 and 1")
-    if not isinstance(h, (int, float)) or h < 0 or not (h % 1 == 0):
+    if not is_real(h) or h < 0 or not (h % 1 == 0):
         raise ValueError("'h' has to be a non-negative integer")
 
     # Placeholder calls to different CI functions

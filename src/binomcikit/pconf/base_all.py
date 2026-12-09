@@ -12,6 +12,7 @@ import numpy as np
 import pandas as pd
 import scipy.stats as stats
 
+from .._validate import is_real
 from ..ci import cias, ciblaker, ciboot, ciex, cilr, cilt, cisc, citw, ciwd
 
 
@@ -20,7 +21,7 @@ def _validate(n, alp):
         raise ValueError("'n' is missing")
     if alp is None:
         raise ValueError("'alpha' is missing")
-    if not isinstance(n, (int, float)) or n <= 0:
+    if not is_real(n) or n <= 0:
         raise ValueError("'n' has to be greater than 0")
     if not 0 <= alp <= 1:
         raise ValueError("'alpha' has to be between 0 and 1")

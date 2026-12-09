@@ -18,7 +18,9 @@ import scipy.stats as stats
 from . import methods as _methods
 from ._accel import coverage_series, pmf_matrix
 from ._hpd import hpd_beta
+from ._validate import is_integral
 from .ci.bootstrap import _mue
+from .ext.criteria import _check_prior, _integrated_score, _prior_predictive
 from .highlevel import ci as _ci
 from .plotly_viz import _METHODS, _limits
 
@@ -62,9 +64,9 @@ def from_counts(x: int, n: int) -> tuple[int, int]:
     >>> from_counts(3, 20)
     (3, 20)
     """
-    if not isinstance(n, (int, np.integer)) or n <= 0:
+    if not is_integral(n) or n <= 0:
         raise ValueError("'n' has to be a positive integer")
-    if not isinstance(x, (int, np.integer)) or x < 0 or x > n:
+    if not is_integral(x) or x < 0 or x > n:
         raise ValueError("'x' has to be an integer in 0..n")
     return int(x), int(n)
 
@@ -391,6 +393,7 @@ def sample_size(
     sides=2,
     dropout=0.0,
     details=False,
+    criterion="plug-in",
 ):
     r"""Smallest ``n`` whose ``(1-alpha)`` CI (for ``method``) is no wider than ``width``.
 
@@ -441,6 +444,12 @@ def sample_size(
     details : bool, default False
         Return a dict (``n``, ``width``, ``lower``, ``upper``, and ``n_enroll`` when
         ``dropout > 0``) instead of just ``n``.
+    criterion : {"plug-in", "worst", "okamoto"}, default "plug-in"
+        ``"plug-in"`` (the default) evaluates the width at ``x`` near ``p0 n``. ``"worst"`` asks
+        for the smallest ``n`` whose width is at most ``width`` for **every** outcome ``x``
+        (Bu & Sun 2024; ``p0`` is ignored, ``method="exact"`` is their Clopper-Pearson rule) --
+        see :func:`binomcikit.planning.sample_size_worst`. ``"okamoto"`` returns the
+        distribution-free Okamoto/Hoeffding size for ``epsilon = width / 2``.
 
     Returns
     -------
@@ -461,7 +470,22 @@ def sample_size(
     93
     >>> sample_size(0.04, p0=0.1, method="exact", plug_in="continuous")  # PASS Chapter 115, Ex. 1
     914
+    >>> sample_size(0.2, 0.1, method="exact", criterion="worst")  # worst case over every x (Bu & Sun)
+    76
     """
+    crit = str(criterion).lower().strip()
+    if crit not in ("plug-in", "plugin", "worst", "okamoto"):
+        raise ValueError("'criterion' has to be 'plug-in', 'worst' or 'okamoto'")
+    if crit in ("worst", "okamoto"):
+        from .planning import sample_size_okamoto, sample_size_worst
+
+        if not 0 < width < 1:
+            raise ValueError("'width' has to be between 0 and 1")
+        if crit == "okamoto":
+            return sample_size_okamoto(width / 2.0, alpha)
+        if str(method).lower().strip() in _NO_PVALUE:
+            raise ValueError(f"sample_size() does not support method {method!r} (stochastic CI)")
+        return sample_size_worst(width, alpha, method, n_max, details=details)
     key = str(method).lower().strip()
     if key in _NO_PVALUE:
         raise ValueError(
@@ -564,6 +588,7 @@ def recommend(
     by: str = "length",
     points: int = 200,
     methods: Sequence[str] | None = None,
+    prior: tuple[float, float] = (1.0, 1.0),
 ) -> pd.DataFrame:
     """Rank methods for a given ``n`` by measuring them on the metric engine.
 
@@ -575,13 +600,28 @@ def recommend(
     * ``by="length"`` — narrowest mean length first, but **adequate methods first** so a
       narrow-because-under-covering method (Wald, ArcSine) never wins on a technicality;
     * ``by="coverage"`` — closest mean coverage to nominal first;
-    * ``by="min_coverage"`` — highest guaranteed (minimum) coverage first.
+    * ``by="min_coverage"`` — highest guaranteed (minimum) coverage first;
+    * ``by="pew"`` — smallest **prior expected width** first (Yang, Kang & Puza 2023): the width
+      averaged over the prior predictive of ``x`` when ``p ~ Beta(*prior)``; adequate methods first;
+    * ``by="interval_score"`` / ``"interval_score_jeffreys"`` — smallest expected **interval score**
+      (Hofer & Held 2022) averaged over a uniform / Jeffreys weight on ``p`` -- a proper score that
+      charges both width and the *amount* of non-coverage; adequate methods first.
+
+    The frame always carries ``pew`` (under ``prior``) and the two integrated interval scores, so the
+    criteria can be read side by side whatever the sort.
+
+    Parameters
+    ----------
+    prior : (float, float), default (1, 1)
+        ``Beta(a, b)`` prior for the ``pew`` column and ``by="pew"``.
 
     Returns a tidy ``DataFrame`` — turning the method-selection guide into code.
     """
     nominal = 1 - alpha
     theta = np.linspace(1e-4, 1 - 1e-4, points)
     pmf = pmf_matrix(n, theta).T  # (n+1, points)
+    _check_prior(*prior)
+    pm = _prior_predictive(n, *prior)
     rows = []
     for m in _method_keys(methods):
         lower, upper, label = _limits(m, n, alpha)
@@ -595,12 +635,18 @@ def recommend(
                 "mean_coverage": mean_cov,
                 "min_coverage": float(cp.min()),
                 "mean_length": float(el.mean()),
+                "pew": float((pm * width).sum()),
+                "interval_score": _integrated_score(n, lower, upper, alpha, 1.0, 1.0),
+                "interval_score_jeffreys": _integrated_score(n, lower, upper, alpha, 0.5, 0.5),
                 "coverage_gap": float(abs(mean_cov - nominal)),
                 "adequate": mean_cov >= nominal - 0.02,
             }
         )
     df = pd.DataFrame(rows)
     by_key = str(by).lower().strip()
+    if by_key in ("pew", "interval_score", "interval_score_jeffreys"):
+        # like "length": adequate methods first so a narrow-because-under-covering method never wins
+        return df.sort_values(["adequate", by_key], ascending=[False, True]).reset_index(drop=True)
     if by_key == "length":
         # adequate methods first (True sorts before False when descending), then narrowest
         return df.sort_values(["adequate", "mean_length"], ascending=[False, True]).reset_index(
@@ -611,6 +657,9 @@ def recommend(
         "min_coverage": ("min_coverage", False),
     }.get(by_key)
     if key is None:
-        raise ValueError(f"unknown 'by' {by!r}; choose from length, coverage, min_coverage")
+        raise ValueError(
+            f"unknown 'by' {by!r}; choose from length, coverage, min_coverage, pew, "
+            "interval_score, interval_score_jeffreys"
+        )
     col, ascending = key
     return df.sort_values(col, ascending=ascending).reset_index(drop=True)

@@ -5,6 +5,7 @@ errgen  error/failure summary for user-supplied interval limits
 
 import numpy as np
 
+from .._validate import is_real
 from .base_all import _error
 
 
@@ -22,11 +23,11 @@ def errgen(n, LL, UL, alp, phi, f):
         raise ValueError("'phi' is missing")
     if f is None:
         raise ValueError("'f' is missing")
-    if not isinstance(n, (int, float)) or n <= 0:
+    if not is_real(n) or n <= 0:
         raise ValueError("'n' has to be greater than 0")
     if not 0 <= alp <= 1:
         raise ValueError("'alpha' has to be between 0 and 1")
-    if not isinstance(phi, (int, float)) or not 0 <= phi <= 1:
+    if not is_real(phi) or not 0 <= phi <= 1:
         raise ValueError("Null hypothesis 'phi' has to be between 0 and 1")
     LL = np.asarray(LL, dtype=float)
     UL = np.asarray(UL, dtype=float)

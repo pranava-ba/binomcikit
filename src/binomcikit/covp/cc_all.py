@@ -9,6 +9,7 @@ Note: continuity correction is defined for five methods (no Likelihood-Ratio).
 
 import pandas as pd
 
+from .._validate import is_real
 from ..ci import cicas, ciclt, cicsc, cictw, cicwd
 from .base_all import _coverage, _validate
 
@@ -16,7 +17,7 @@ from .base_all import _coverage, _validate
 def _validate_cc(n, alp, c, a, b, t1, t2):
     if c is None:
         raise ValueError("'c' is missing")
-    if not isinstance(c, (int, float)) or c < 0:
+    if not is_real(c) or c < 0:
         raise ValueError("'c' has to be positive")
     _validate(n, alp, a, b, t1, t2)
 

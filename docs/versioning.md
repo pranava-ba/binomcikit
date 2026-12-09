@@ -1,20 +1,26 @@
 # Versioning and deprecation policy
 
-> **Status: proposed.** This page states how releases are meant to be numbered and how things get removed. The project has not yet cut
-> a release under it (PyPI still carries an old 0.0.5; the working version is 3.0.8), so the maintainer should confirm the points below before
-> the first release that relies on them.
+> **Status: in force from 6.0.0.** This page states how releases are numbered and how things get removed. 6.0.0 is the first release made under it
+> (the working version before it was 3.0.8; PyPI's 0.0.5 was an earlier, abandoned upload). The jump from 3.0.8 to 6.0.0 is deliberate and skips 4.x and 5.x.
 
 binomcikit follows [Semantic Versioning](https://semver.org/): `MAJOR.MINOR.PATCH`.
 
 ## What counts as the public API
 
-* every name in `binomcikit.__all__` (the `ci*`, `covp*`, `expl*`, `pconf*`, `err*`, `bayes*` families, the `plot*` functions, `ci()`,
-  `limits()`, `interval()`, the planning functions, `diff_interval()` and friends, and the registry in `list_methods()`);
+* every name in `binomcikit.__all__` **except the preview features** listed below (the `ci*`, `covp*`, `expl*`, `pconf*`, `err*`, `bayes*` families,
+  the `plot*` functions, `ci()`, `limits()`, `interval()`, the single-proportion planning functions and the registry in `list_methods()`);
 * the **columns** of the tables those functions return, and the meaning of the `LABB`, `UABB` and `ZWI` flags;
 * the method names accepted by `ci()`, `limits()`, `interval()` and `diff_interval()`, including their aliases.
 
 Anything starting with an underscore, and everything under `binomcikit.ext`, `binomcikit.ci._fast` or the `*_graph` modules except through the
 top-level names, is internal and may change in any release.
+
+## Stable and preview
+
+The stability promise covers **inference for a single binomial proportion**: intervals, p-values, evaluation metrics, Bayesian tools and sample-size
+planning. Everything else is **preview**: tested and documented, but outside the promise, free to change in any *minor* release. Preview functions emit
+a `PreviewWarning` on first use and start their docstring with a preview note. {doc}`preview` lists them and explains how to silence the warning;
+`bk.is_preview(f)` and `bk.PREVIEW` give the same list in code. A preview feature becomes stable by being named stable in a minor release's changelog.
 
 ## What each kind of release may change
 

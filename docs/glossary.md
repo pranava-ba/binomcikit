@@ -261,6 +261,64 @@ test inversion
   values a test would *not* reject at level {term}`alpha`. Inverting the {term}`score
   test` gives the Wilson interval; inverting the exact binomial test gives Clopper–Pearson.
 
+tuned interval
+  A classical {term}`confidence interval` whose width parameter (the normal quantile, or for Clopper–Pearson the
+  tail probability) is *chosen* so that the exact {term}`coverage` curve satisfies a criterion, instead of being
+  fixed at 1.96. `tune="acd"` makes the average coverage exactly 1 − {term}`alpha`; `tune="l2"` minimises the
+  squared deviation of the curve from 1 − alpha. See {doc}`methods/extended_approx`.
+
+relative margin of error
+  The margin of error divided by the proportion, ε_R = ε / p. A fixed margin such as 0.05 is
+  fine at p = 0.1 but meaningless at p = 0.001; for rare events the precision target should be a
+  fraction of p (McGrath & Burke recommend 0.1 to 0.5). See {doc}`planning`.
+
+worst-case width
+  The largest {term}`confidence interval` width over every possible count x. Planning to this, rather than
+  to the width at a guessed p, gives a sample size that holds whatever the data turn out to be.
+
+prior expected width
+  The width of an interval averaged over the *prior predictive* distribution of the count x: the width you should
+  expect if the true proportion really is drawn from your Beta prior (Yang, Kang & Puza 2023). A criterion for how
+  much precision an interval delivers where the prior says p is likely to be.
+
+interval score
+  A proper scoring rule for an interval [l, u] and the true value θ: the width plus (2/{term}`alpha`) times the
+  distance by which θ lies outside it. Lower is better. It charges for the amount of non-coverage, not just its
+  frequency (Gneiting & Raftery 2007; Hofer & Held 2022).
+
+admissible interval
+  A confidence interval that cannot be made shorter (contained in itself at every x) without losing its coverage
+  guarantee. Among exact intervals there are many admissible ones; Wang's construction squeezes
+  Clopper–Pearson one outcome at a time to obtain a unique one. See {doc}`methods/extended_exact`.
+
+acceptance interval
+  For a true proportion p, the run of outcomes {l, …, u} a confidence procedure treats as consistent with p.
+  A procedure is a rule choosing one acceptance interval for each p; x is in the confidence set for p exactly when
+  l ≤ x ≤ u. The length/coverage optimal (LCO) interval picks the shortest ones, and among those the highest coverage.
+
+capture–recapture
+  Estimating a population size N by marking M individuals, releasing them, and counting how many of a later sample of n
+  are marked (x). The count x is hypergeometric; its exact interval for N (admissible or Konijn-type) has an unbounded upper limit when x = 0.
+
+Berger–Boos restriction
+  A way to reduce the conservatism of an exact unconditional test: maximise the p-value over a (1 − γ) confidence set
+  for the nuisance parameter instead of over its whole range, and pay for it by lowering the test's size by γ (Berger & Boos 1994).
+  In `diff_interval` it is the `berger_boos=γ` option of the exact methods.
+
+paired proportions
+  Two success proportions measured on the *same* subjects (before and after a treatment; two tests or two models on the same items). The data
+  are a 2 × 2 table of agreement, and only the discordant pairs n12 and n21 bear on the difference; the tests and intervals for independent
+  samples do not apply. See {doc}`methods/paired`.
+
+McNemar test
+  The test of equality of two paired proportions based on the discordant pairs: (n12 − n21)² / (n12 + n21) is approximately chi-square on
+  one degree of freedom. Its exact counterpart is the binomial test of n12 given n12 + n21 with p = 1/2.
+
+non-inferiority
+  Showing that a new treatment is not worse than a control by more than a pre-specified margin: a one-sided test of H0: p1 − p2 ≤ −Δ
+  (Farrington & Manning 1990 use the score statistic with the variance at the restricted maximum-likelihood estimates). Equivalence is two such
+  one-sided tests (TOST). See {doc}`methods/ratio_noninferiority`.
+
 discreteness
   The fact that a {term}`binomial` count $x$ can only take the whole-number values 0, 1, …, n.
   Because the interval jumps only at those finitely many counts, {term}`coverage` as a function of
@@ -368,6 +426,21 @@ exact interval
   true {term}`theta` — not just on average — because it is built from the binomial distribution itself
   rather than a normal approximation. Every exact interval is {term}`conservative` somewhere, because
   the binomial is {term}`discreteness`-limited.
+
+nuisance parameter
+  A quantity the problem needs but you do not care about. For the {term}`risk difference` p₁ − p₂ you must also
+  know *where* the two rates sit (p₂ = 0.1 or p₂ = 0.5): the difference alone does not fix the data's distribution.
+  Exact two-sample methods deal with it by taking the **worst case** over it.
+
+exact unconditional interval
+  An {term}`exact interval` for a difference of two proportions that treats both group sizes as fixed and the
+  {term}`nuisance parameter` as unknown: a value of p₁ − p₂ is kept unless an exact test rejects it *however* the
+  other rate turns out, so coverage is at least 1 − {term}`alpha` for every (p₁, p₂). It enumerates every
+  possible table, so it suits small and moderate samples. Chan–Zhang, Agresti–Min and Santner–Snell are examples.
+
+tail method
+  Building a two-sided interval from two one-sided tests of size α/2, one for each end (Clopper–Pearson does this
+  for one proportion). The alternative is to invert a single two-sided test of size α, which is usually shorter.
 
 randomised interval
   An interval that uses an extra random number (a coin flip you control) to get *exactly* 1 − α

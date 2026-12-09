@@ -6,6 +6,7 @@ lengthsim  expected length for given limits over s simulated Beta(a, b) draws
 
 import numpy as np
 
+from .._validate import is_real
 from .base_all import _expl_series, _expl_summary
 
 
@@ -16,7 +17,7 @@ def _check_limits(n, LL, UL):
         raise ValueError("'LL' is missing")
     if UL is None:
         raise ValueError("'UL' is missing")
-    if not isinstance(n, (int, float)) or n <= 0:
+    if not is_real(n) or n <= 0:
         raise ValueError("'n' has to be greater than 0")
     if len(LL) != n + 1 or len(UL) != n + 1:
         raise ValueError("'LL' and 'UL' both have to be of length n+1")
@@ -40,11 +41,11 @@ def lengthsim(n, LL, UL, s, a, b, seed=None):
     _check_limits(n, LL, UL)
     if s is None:
         raise ValueError("'s' is missing")
-    if not isinstance(s, (int, float)) or s <= 0:
+    if not is_real(s) or s <= 0:
         raise ValueError("'s' has to be greater than 0")
-    if not isinstance(a, (int, float)) or a < 0:
+    if not is_real(a) or a < 0:
         raise ValueError("'a' has to be greater than or equal to 0")
-    if not isinstance(b, (int, float)) or b < 0:
+    if not is_real(b) or b < 0:
         raise ValueError("'b' has to be greater than or equal to 0")
     hp = np.sort(np.random.default_rng(seed).beta(a, b, int(s)))
     lengths = np.asarray(UL, dtype=float) - np.asarray(LL, dtype=float)

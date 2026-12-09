@@ -59,6 +59,8 @@ import pandas as pd
 import scipy.stats as stats
 from scipy.interpolate import BSpline
 
+from .._validate import is_integral, is_real
+
 # Wang & Hutson (2013), Equation 7: the fixed cubic B-spline g(.) that
 # inverts the mean(X*) -> theta relationship. Knots and coefficients as
 # printed in the paper -- a global constant, not refit per n or per call.
@@ -130,9 +132,9 @@ def _validate(n, alp, B):
         raise ValueError("'alpha' is missing")
     if not 0 <= alp <= 1:
         raise ValueError("'alpha' has to be between 0 and 1")
-    if not isinstance(n, (int, float)) or n <= 0:
+    if not is_real(n) or n <= 0:
         raise ValueError("'n' has to be greater than 0")
-    if not isinstance(B, (int, np.integer)) or B <= 0:
+    if not is_integral(B) or B <= 0:
         raise ValueError("'B' has to be a positive integer")
 
 
@@ -215,7 +217,7 @@ def cibootx(x, n, alp, B=2000, seed=None, kind="smooth"):
     _validate(n, alp, B)
     if x is None:
         raise ValueError("'x' is missing")
-    if not isinstance(x, (int, np.integer)) or x < 0 or x > n:
+    if not is_integral(x) or x < 0 or x > n:
         raise ValueError("'x' has to be an integer between 0 and n")
     rng = np.random.default_rng(seed)
     raw_lo, raw_hi = _boot_limits(x, n, alp, B, rng, kind)

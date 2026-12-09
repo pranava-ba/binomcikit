@@ -157,7 +157,7 @@ Yes. `bk.pvalue(x, n, theta0, method=...)` gives the p-value of the test that go
 ### Can I compare two proportions (an A/B test)?
 
 Yes: `bk.diff_interval(x1, n1, x2, n2)` gives a confidence interval for the difference of two independent proportions
-(Newcombe's hybrid score by default; twelve methods in all), and `bk.diff_ci` returns it as a one-row table. See
+(Newcombe's hybrid score by default; twenty methods in all), and `bk.diff_ci` returns it as a one-row table. See
 {doc}`methods/two_proportions` and the {doc}`A/B test tutorial <tutorials/ab_test>`. Paired data (the same subjects twice) and
 ratios or odds ratios are not covered.
 

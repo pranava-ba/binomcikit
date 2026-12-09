@@ -20,6 +20,9 @@ CLASSIC = ["wald", "wilson", "agresti-coull", "arcsine", "logit", "exact", "midp
 # registry methods that are cheap enough to draw freely (the exact/betting family is checked separately)
 CHEAP_EXTENDED = [
     "pratt",
+    "andersson-nerman",
+    "guan",
+    "wald-bs",
     "cloglog",
     "probit",
     "modified-wilson",

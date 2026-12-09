@@ -4,6 +4,7 @@ import numpy as np
 import pandas as pd
 from plotnine import *
 
+from .._validate import is_real
 from .cc_n import *
 
 
@@ -14,9 +15,9 @@ def plotcicwd(n, alp, c):
         raise ValueError("'alpha' is missing")
     if c is None:
         raise ValueError("'c' is missing")
-    if not isinstance(n, (int, float)) or n <= 0 or len(np.atleast_1d(n)) > 1:
+    if not is_real(n) or n <= 0 or len(np.atleast_1d(n)) > 1:
         raise ValueError("'n' has to be greater than 0")
-    if alp > 1 or alp < 0 or len(np.atleast_1d(alp)) > 1:
+    if not 0 <= alp <= 1 or len(np.atleast_1d(alp)) > 1:
         raise ValueError("'alpha' has to be between 0 and 1")
     if c < 0 or len(np.atleast_1d(c)) > 1:
         raise ValueError("'c' has to be positive")
@@ -91,9 +92,9 @@ def plotcicas(n, alp, c):
         raise ValueError("'alpha' is missing")
     if c is None:
         raise ValueError("'c' is missing")
-    if not isinstance(n, (int, float)) or n <= 0 or len(np.atleast_1d(n)) > 1:
+    if not is_real(n) or n <= 0 or len(np.atleast_1d(n)) > 1:
         raise ValueError("'n' has to be greater than 0")
-    if alp > 1 or alp < 0 or len(np.atleast_1d(alp)) > 1:
+    if not 0 <= alp <= 1 or len(np.atleast_1d(alp)) > 1:
         raise ValueError("'alpha' has to be between 0 and 1")
     if c < 0 or len(np.atleast_1d(c)) > 1:
         raise ValueError("'c' has to be positive")
@@ -169,9 +170,9 @@ def plotcicsc(n, alp, c):
         raise ValueError("'alpha' is missing")
     if c is None:
         raise ValueError("'c' is missing")
-    if not isinstance(n, (int, float)) or n <= 0 or len(np.atleast_1d(n)) > 1:
+    if not is_real(n) or n <= 0 or len(np.atleast_1d(n)) > 1:
         raise ValueError("'n' has to be greater than 0")
-    if alp > 1 or alp < 0 or len(np.atleast_1d(alp)) > 1:
+    if not 0 <= alp <= 1 or len(np.atleast_1d(alp)) > 1:
         raise ValueError("'alpha' has to be between 0 and 1")
     if c < 0 or len(np.atleast_1d(c)) > 1:
         raise ValueError("'c' has to be positive")
@@ -246,11 +247,11 @@ def plotciclt(n, alp, c):
         raise ValueError("'alpha' is missing")
     if c is None:
         raise ValueError("'c' is missing")
-    if not isinstance(n, (int, float)) or n <= 0 or len(np.atleast_1d(n)) > 1:
+    if not is_real(n) or n <= 0 or len(np.atleast_1d(n)) > 1:
         raise ValueError("'n' has to be greater than 0")
-    if alp > 1 or alp < 0 or len(np.atleast_1d(alp)) > 1:
+    if not 0 <= alp <= 1 or len(np.atleast_1d(alp)) > 1:
         raise ValueError("'alpha' has to be between 0 and 1")
-    if not isinstance(c, (int, float)) or len(np.atleast_1d(c)) > 1 or c < 0:
+    if not is_real(c) or len(np.atleast_1d(c)) > 1 or c < 0:
         raise ValueError("'c' has to be positive")
 
     # Assuming ciCLT is a previously defined function that returns a DataFrame
@@ -325,11 +326,11 @@ def plotcictw(n, alp, c):
         raise ValueError("'alpha' is missing")
     if c is None:
         raise ValueError("'c' is missing")
-    if not isinstance(n, (int, float)) or n <= 0 or len(np.atleast_1d(n)) > 1:
+    if not is_real(n) or n <= 0 or len(np.atleast_1d(n)) > 1:
         raise ValueError("'n' has to be greater than 0")
-    if alp > 1 or alp < 0 or len(np.atleast_1d(alp)) > 1:
+    if not 0 <= alp <= 1 or len(np.atleast_1d(alp)) > 1:
         raise ValueError("'alpha' has to be between 0 and 1")
-    if not isinstance(c, (int, float)) or len(np.atleast_1d(c)) > 1 or c < 0:
+    if not is_real(c) or len(np.atleast_1d(c)) > 1 or c < 0:
         raise ValueError("'c' has to be positive")
 
     # Assuming ciCTW is a previously defined function that returns a DataFrame

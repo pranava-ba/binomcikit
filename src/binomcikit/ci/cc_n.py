@@ -2,6 +2,7 @@ import numpy as np
 import pandas as pd
 from scipy.stats import t
 
+from .._validate import is_real
 from . import _fast
 
 
@@ -13,13 +14,13 @@ def cicwd(n, alp, c):
     if c is None:
         raise ValueError("'c' is missing")
 
-    if alp > 1 or alp < 0 or not isinstance(alp, (float, int)):
+    if not 0 <= alp <= 1 or not is_real(alp):
         raise ValueError("'alpha' has to be between 0 and 1")
 
-    if not isinstance(n, (int, float)) or n <= 0:
+    if not is_real(n) or n <= 0:
         raise ValueError("'n' has to be greater than 0")
 
-    if not isinstance(c, (int, float)) or c < 0:
+    if not is_real(c) or c < 0:
         raise ValueError("'c' has to be positive")
 
     # Input n
@@ -44,10 +45,10 @@ def cicsc(n, alp, c):
     if c is None:
         raise ValueError("'c' is missing")
 
-    if alp > 1 or alp < 0 or not isinstance(alp, (float, int)):
+    if not 0 <= alp <= 1 or not is_real(alp):
         raise ValueError("'alpha' has to be between 0 and 1")
 
-    if not isinstance(n, (int, float)) or n <= 0:
+    if not is_real(n) or n <= 0:
         raise ValueError("'n' has to be greater than 0")
 
     if c <= 0 or c > (1 / (2 * n)):
@@ -82,13 +83,13 @@ def cicas(n, alp, c):
     if c is None:
         raise ValueError("'c' is missing")
 
-    if alp > 1 or alp < 0 or not isinstance(alp, (float, int)):
+    if not 0 <= alp <= 1 or not is_real(alp):
         raise ValueError("'alpha' has to be between 0 and 1")
 
-    if not isinstance(n, (int, float)) or n <= 0:
+    if not is_real(n) or n <= 0:
         raise ValueError("'n' has to be greater than 0")
 
-    if not isinstance(c, (int, float)) or c < 0:
+    if not is_real(c) or c < 0:
         raise ValueError("'c' has to be positive")
 
     # Input n
@@ -119,11 +120,11 @@ def ciclt(n, alp, c):
         raise ValueError("'alpha' is missing")
     if c is None:
         raise ValueError("'c' is missing")
-    if alp > 1 or alp < 0:
+    if not 0 <= alp <= 1:
         raise ValueError("'alpha' has to be between 0 and 1")
-    if not isinstance(n, (int, float)) or n <= 0:
+    if not is_real(n) or n <= 0:
         raise ValueError("'n' has to be greater than 0")
-    if not isinstance(c, (int, float)) or c < 0:
+    if not is_real(c) or c < 0:
         raise ValueError("'c' has to be positive")
 
     # INPUT n
@@ -158,13 +159,13 @@ def cictw(n, alp, c):
     if c is None:
         raise ValueError("'c' is missing")
 
-    if alp > 1 or alp < 0 or not isinstance(alp, (float, int)):
+    if not 0 <= alp <= 1 or not is_real(alp):
         raise ValueError("'alpha' has to be between 0 and 1")
 
-    if not isinstance(n, (int, float)) or n <= 0:
+    if not is_real(n) or n <= 0:
         raise ValueError("'n' has to be greater than 0")
 
-    if not isinstance(c, (int, float)) or c < 0:
+    if not is_real(c) or c < 0:
         raise ValueError("'c' has to be positive")
 
     # Input n
@@ -206,10 +207,10 @@ def cicall(n, alp, c):
     if c is None:
         raise ValueError("'c' is missing")
 
-    if alp > 1 or alp < 0 or not isinstance(alp, (float, int)):
+    if not 0 <= alp <= 1 or not is_real(alp):
         raise ValueError("'alpha' has to be between 0 and 1")
 
-    if not isinstance(n, (int, float)) or n <= 0:
+    if not is_real(n) or n <= 0:
         raise ValueError("'n' has to be greater than 0")
 
     if c <= 0 or c > (1 / (2 * n)):

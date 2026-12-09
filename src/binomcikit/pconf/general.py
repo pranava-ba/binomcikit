@@ -5,6 +5,7 @@ pcopbigen  p-confidence and p-bias for user-supplied interval limits
 
 import numpy as np
 
+from .._validate import is_real
 from .base_all import _pconf_pbias
 
 
@@ -16,7 +17,7 @@ def pcopbigen(n, LL, UL):
         raise ValueError("'Lower limit' is missing")
     if UL is None:
         raise ValueError("'Upper Limit' is missing")
-    if not isinstance(n, (int, float)) or n <= 0:
+    if not is_real(n) or n <= 0:
         raise ValueError("'n' has to be greater than 0")
     LL = np.asarray(LL, dtype=float)
     UL = np.asarray(UL, dtype=float)

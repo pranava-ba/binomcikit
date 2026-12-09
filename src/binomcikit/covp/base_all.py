@@ -22,6 +22,7 @@ import numpy as np
 import pandas as pd
 
 from .._accel import coverage_series
+from .._validate import is_real
 from ..ci import cias, ciblaker, ciboot, cilr, cilt, cisc, citw, ciwd
 
 _S = 5000  # simulation runs, matching the R package
@@ -40,19 +41,19 @@ def _validate(n, alp, a, b, t1, t2):
         raise ValueError("'t1' is missing")
     if t2 is None:
         raise ValueError("'t2' is missing")
-    if not isinstance(n, (int, float)) or n <= 0:
+    if not is_real(n) or n <= 0:
         raise ValueError("'n' has to be greater than 0")
     if not 0 <= alp <= 1:
         raise ValueError("'alpha' has to be between 0 and 1")
-    if not isinstance(a, (int, float)) or a < 0:
+    if not is_real(a) or a < 0:
         raise ValueError("'a' has to be greater than or equal to 0")
-    if not isinstance(b, (int, float)) or b < 0:
+    if not is_real(b) or b < 0:
         raise ValueError("'b' has to be greater than or equal to 0")
     if t1 > t2:
         raise ValueError("t1 has to be lesser than t2")
-    if not isinstance(t1, (int, float)) or not 0 <= t1 <= 1:
+    if not is_real(t1) or not 0 <= t1 <= 1:
         raise ValueError("'t1' has to be between 0 and 1")
-    if not isinstance(t2, (int, float)) or not 0 <= t2 <= 1:
+    if not is_real(t2) or not 0 <= t2 <= 1:
         raise ValueError("'t2' has to be between 0 and 1")
 
 

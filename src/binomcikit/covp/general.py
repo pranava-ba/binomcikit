@@ -8,6 +8,7 @@ These take user-supplied interval limits (LL, UL) rather than a built-in method:
 
 import numpy as np
 
+from .._validate import is_real
 from .base_all import _coverage_core
 
 
@@ -20,7 +21,7 @@ def _check_limits(n, LL, UL, alp, t1, t2):
         raise ValueError("'UL' is missing")
     if alp is None:
         raise ValueError("'alpha' is missing")
-    if not isinstance(n, (int, float)) or n <= 0:
+    if not is_real(n) or n <= 0:
         raise ValueError("'n' has to be greater than 0")
     if len(LL) != n + 1 or len(UL) != n + 1:
         raise ValueError("'LL' and 'UL' both have to be of length n+1")
@@ -46,11 +47,11 @@ def covpsim(n, LL, UL, alp, s, a, b, t1, t2, seed=None):
     _check_limits(n, LL, UL, alp, t1, t2)
     if s is None:
         raise ValueError("'s' is missing")
-    if not isinstance(s, (int, float)) or s <= 0:
+    if not is_real(s) or s <= 0:
         raise ValueError("'s' has to be greater than 0")
-    if not isinstance(a, (int, float)) or a < 0:
+    if not is_real(a) or a < 0:
         raise ValueError("'a' has to be greater than or equal to 0")
-    if not isinstance(b, (int, float)) or b < 0:
+    if not is_real(b) or b < 0:
         raise ValueError("'b' has to be greater than or equal to 0")
     rng = np.random.default_rng(seed)
     hp = np.sort(rng.beta(a, b, int(s)))

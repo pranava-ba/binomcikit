@@ -6,6 +6,7 @@ Five methods (no Likelihood-Ratio). Note the R argument order is
 
 import pandas as pd
 
+from .._validate import is_real
 from ..ci import cicas, ciclt, cicsc, cictw, cicwd
 from .base_all import _error, _validate
 
@@ -21,7 +22,7 @@ _CC = {
 def _validate_cc(n, alp, phi, c, f):
     if c is None:
         raise ValueError("'c' is missing")
-    if not isinstance(c, (int, float)) or c < 0:
+    if not is_real(c) or c < 0:
         raise ValueError("'c' has to be positive")
     _validate(n, alp, phi, f)
 

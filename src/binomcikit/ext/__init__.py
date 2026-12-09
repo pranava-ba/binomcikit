@@ -6,7 +6,7 @@ one row -- so the whole evaluation engine consumes them unchanged. They are grou
 construction:
 
 ``closed_form``
-    Pratt, complementary log-log, probit, modified Wilson, modified Jeffreys, Garwood
+    Pratt, Andersson-Nerman, Guan, Blyth-Still Wald, complementary log-log, probit, modified Wilson, modified Jeffreys, Garwood
     (Poisson), Freeman-Tukey, second-order corrected (SOC).
 ``bounds``
     Concentration-inequality intervals with guaranteed coverage: Hoeffding, Chernoff-KL,
@@ -14,8 +14,8 @@ construction:
 ``likelihood``
     The Cressie-Read power-divergence family and the higher-order likelihood ``r*``.
 ``exact``
-    Sterne, Blyth-Still-Casella, optimal locally correct (OLC), and Witting's randomised
-    exact interval.
+    Sterne, Blyth-Still-Casella, optimal locally correct (OLC), Wang's admissible exact
+    interval (refined Clopper-Pearson), and Witting's randomised exact interval.
 ``betting``
     Betting / confidence-sequence intervals: beta-binomial mixture, normal mixture, hedged
     betting (derandomised) and the streaming :func:`cibetseq`.
@@ -35,6 +35,7 @@ from .adjusted import (
     ciunifwilson,
     ciunifwilsonx,
 )
+from .admissible import ciadmissible, ciadmissiblex
 from .betting import (
     cibetseq,
     cibetting,
@@ -55,12 +56,18 @@ from .bounds import (
     ciklx,
 )
 from .closed_form import (
+    ciandnerman,
+    ciandnermanx,
     ciarcsineshift,
     ciarcsineshiftx,
     cicloglog,
     cicloglogx,
     cifreemantukey,
     cifreemantukeyx,
+    ciguan,
+    ciguanx,
+    cimeanprat,
+    cimeanpratx,
     cimodjeffreys,
     cimodjeffreysx,
     cimodwilson,
@@ -73,6 +80,8 @@ from .closed_form import (
     ciprobitx,
     cisoc,
     cisocx,
+    ciwaldbs,
+    ciwaldbsx,
 )
 from .criteria import locally_correct
 from .exact import (
@@ -85,6 +94,7 @@ from .exact import (
     ciwitting,
     ciwittingx,
 )
+from .lco import cilco, cilcox
 from .likelihood import cicressieread, cicressiereadx, cilrstar, cilrstarx
 from .pires import (
     ciarcsineans,
@@ -107,6 +117,17 @@ from .pires import (
     ciwaldreccc,
     ciwaldrecccx,
     ciwaldrecx,
+)
+from .tuned import (
+    citunedac,
+    citunedacx,
+    citunedcp,
+    citunedcpx,
+    citunedlogit,
+    citunedlogitx,
+    citunedwilson,
+    citunedwilsonx,
+    tune_gamma,
 )
 
 __all__ = sorted(_n for _n in dir() if _n.startswith("ci") and callable(globals()[_n]))

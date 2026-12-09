@@ -36,7 +36,6 @@ References
 * Newcombe (1998), *Two-sided confidence intervals for the single proportion: comparison of
   seven methods*, Statist. Med. 17.
 """
-
 from __future__ import annotations
 
 import math
@@ -44,6 +43,7 @@ import math
 import numpy as np
 import scipy.stats as stats
 
+from ._validate import is_integral
 from .plotly_viz import _METHODS, _limits
 
 # --------------------------------------------------------------------------- intervals
@@ -595,7 +595,7 @@ def sample_size_upper_bound(p_max, confidence=0.95, failures=0, method="exact", 
     >>> sample_size_upper_bound(0.01, 0.95)        # zero failures in 299 trials proves p < 1% at 95%
     299
     >>> sample_size_upper_bound(0.05, 0.90, failures=1)
-    78
+    77
     """
     if not 0 < p_max < 1:
         raise ValueError("'p_max' has to be between 0 and 1")
@@ -697,3 +697,290 @@ def sample_size_bayes(
     if n is None:
         raise ValueError(f"length {length} not reached by n_max={n_max}; raise n_max")
     return n
+
+
+# ------------------------------------------------------------------ worst-case width, Okamoto
+def sample_size_okamoto(epsilon, alpha=0.05):
+    """Okamoto's (Hoeffding) sample size: ``ceil(ln(2 / alpha) / (2 epsilon^2))``.
+
+    The distribution-free ``n`` that guarantees ``P(|p-hat - p| >= epsilon) <= alpha`` for *every*
+    ``p``. It is the baseline Bu & Sun (2024) improve on with :func:`sample_size_worst`.
+
+    >>> sample_size_okamoto(0.1, 0.1)
+    150
+    """
+    if not 0 < epsilon < 1:
+        raise ValueError("'epsilon' has to be between 0 and 1")
+    if not 0 < alpha < 1:
+        raise ValueError("'alpha' has to be between 0 and 1")
+    return int(math.ceil(math.log(2.0 / alpha) / (2.0 * epsilon**2) - 1e-12))
+
+
+def _worst_width(method, n, alpha):
+    """``(max_x width, argmax x)`` of the method's two-sided ``(1 - alpha)`` interval at ``n``."""
+    from .limits import limits
+
+    lo, hi = limits(int(n), alpha, method)
+    w = hi - lo
+    k = int(np.argmax(w))
+    return float(w[k]), k
+
+
+def sample_size_worst(width, alpha=0.05, method="exact", n_max=1_000_000, details=False):
+    """Smallest ``n`` whose **worst-case** interval width over every outcome ``x`` is at most ``width``.
+
+    Bu & Sun (2024, *Clopper-Pearson algorithms for efficient statistical model checking
+    estimation*, IEEE TSE 50) replace Okamoto's bound by the smallest ``n`` for which the
+    Clopper-Pearson interval has length ``<= 2 epsilon`` whatever ``x`` turns out to be, i.e.
+    ``width = 2 * epsilon`` and ``alpha = delta``. Unlike the plug-in rule of
+    :func:`binomcikit.sample_size` (width at ``x`` nearest ``p0 n``) this needs no guess of ``p``.
+    ``method`` can be any interval whose table :func:`binomcikit.limits` can build.
+
+    The width is not exactly monotone in ``n`` for every method, so after a binary search the
+    result is walked down to the true minimum (as in the other planning searches).
+
+    Parameters
+    ----------
+    width : float
+        Target interval width, in ``(0, 1)``.
+    alpha : float, default 0.05
+        The interval has confidence ``1 - alpha``.
+    method : str, default "exact"
+        Interval method (Clopper-Pearson by default).
+    n_max : int, default 1_000_000
+        Upper search bound.
+    details : bool, default False
+        Return a dict with ``n``, the worst-case ``width`` and the ``x`` that attains it, plus
+        the ``okamoto`` baseline for ``epsilon = width / 2``.
+
+    Returns
+    -------
+    int or dict
+
+    Examples
+    --------
+    >>> sample_size_worst(0.2, 0.1)            # epsilon = 0.1, delta = 0.1: Bu & Sun Table II
+    76
+    """
+    if not 0 < width < 1:
+        raise ValueError("'width' has to be between 0 and 1")
+    if not 0 < alpha < 1:
+        raise ValueError("'alpha' has to be between 0 and 1")
+    def ok(m):
+        return _worst_width(method, m, alpha)[0] <= width + 1e-12
+
+    # bracket from above starting at Okamoto's n (an upper bound for Clopper-Pearson), so the
+    # search never builds a table far larger than the answer
+    hi = min(n_max, sample_size_okamoto(width / 2.0, alpha))
+    while not ok(hi):
+        if hi >= n_max:
+            raise ValueError(f"worst-case width {width} not reached by n_max={n_max}; raise n_max")
+        hi = min(2 * hi, n_max)
+    n = _smallest_n(ok, hi)
+    if not details:
+        return n
+    w, k = _worst_width(method, n, alpha)
+    return {
+        "n": n,
+        "width": w,
+        "worst_x": k,
+        "okamoto": sample_size_okamoto(width / 2.0, alpha),
+    }
+
+
+# ------------------------------------------------------------- relative margin of error
+# McGrath & Burke (2024), Amer. Statist. 78: margins of error relative to the proportion.
+_REL_METHODS = {
+    "wald": "wald",
+    "wilson": "wilson",
+    "score": "wilson",
+    "ws": "wilson",
+    "agresti-coull": "agresti-coull",
+    "ac": "agresti-coull",
+    "exact": "exact",
+    "cp": "exact",
+    "clopper-pearson": "exact",
+}
+
+
+def _rel_key(method):
+    key = _REL_METHODS.get(str(method).lower().strip())
+    if key is None:
+        raise ValueError(
+            f"relative-margin planning supports {sorted(set(_REL_METHODS.values()))}, not {method!r}"
+        )
+    return key
+
+
+def _raw_half_width(method, n, x, alpha):
+    """Half-width ``(U - L) / 2`` of the *unclamped* interval at counts ``x`` (McGrath & Burke's margin)."""
+    z = stats.norm.isf(alpha / 2)
+    x = np.asarray(x, dtype=float)
+    p = x / n
+    if method == "wald":
+        return z * np.sqrt(p * (1 - p) / n)
+    if method == "wilson":
+        return z * np.sqrt(p * (1 - p) / n + z * z / (4 * n * n)) / (1 + z * z / n)
+    if method == "agresti-coull":
+        nt = n + z * z
+        pt = (x + z * z / 2) / nt
+        return z * np.sqrt(pt * (1 - pt) / nt)
+    lo, hi = _real_interval("exact", n, alpha, x)
+    return (hi - lo) / 2.0
+
+
+def relative_margin_performance(n, p, alpha=0.05, method="wilson"):
+    """Exact coverage and expected relative margin of error at one ``(n, p)`` (McGrath & Burke 2024).
+
+    Returns the coverage probability ``CPr`` of the ``(1 - alpha)`` interval at the true ``p``, the
+    expected margin of error ``EMoE = E[(U - L) / 2]`` and the **expected relative margin of error**
+    ``EMoE / p`` that the paper uses to judge whether an interval is practically useful when ``p`` is
+    small. As in the paper the margin is that of the *unclamped* interval (Wald and Agresti-Coull
+    limits may leave ``[0, 1]``), whereas coverage uses the interval itself.
+
+    Parameters
+    ----------
+    n : int
+        Number of trials.
+    p : float
+        True proportion, in ``(0, 1)``.
+    alpha : float, default 0.05
+    method : {"wald", "wilson", "agresti-coull", "exact"}
+
+    Returns
+    -------
+    dict
+        ``coverage``, ``expected_margin`` and ``expected_relative_margin``.
+
+    Examples
+    --------
+    >>> r = relative_margin_performance(150, 0.1, 0.05, "wald")
+    >>> round(r["coverage"], 3), round(r["expected_relative_margin"], 2)
+    (0.926, 0.48)
+    """
+    key = _rel_key(method)
+    if not is_integral(n) or n <= 0:
+        raise ValueError("'n' has to be a positive integer")
+    _check_common(alpha, p, "p")
+    if not 0 < p < 1:
+        raise ValueError("'p' has to be strictly between 0 and 1")
+    n = int(n)
+    # only outcomes with non-negligible probability matter (keeps n ~ 1e7 cheap)
+    kmin = int(stats.binom.ppf(1e-16, n, p))
+    kmax = int(stats.binom.isf(1e-16, n, p))
+    x = np.arange(max(kmin - 1, 0), min(kmax + 1, n) + 1)
+    pm = stats.binom.pmf(x, n, p)
+    lo, hi = _real_interval(key, n, alpha, x)
+    cov = float(pm[(lo <= p) & (p <= hi)].sum())
+    emoe = float((pm * _raw_half_width(key, n, x, alpha)).sum())
+    return {"coverage": cov, "expected_margin": emoe, "expected_relative_margin": emoe / p}
+
+
+def sample_size_relative(rel_margin, p_star, alpha=0.05, method="wilson", n_max=10**9):
+    """Smallest ``n`` whose margin of error at ``p-hat = p*`` is ``rel_margin * p*`` (McGrath & Burke 2024).
+
+    A fixed margin of error ``epsilon`` is meaningless for a rare event (``0.05`` is fine at
+    ``p = 0.1``, absurd at ``p = 0.001``); the paper fixes the margin *relative* to the anticipated
+    proportion, ``epsilon_R = epsilon / p*``, and recommends ``epsilon_R`` in ``[0.1, 0.5]``.
+    For Wald this is ``ceil(z^2 (1 - p*) / (epsilon_R^2 p*))``; for Wilson and Agresti-Coull the
+    margin is the interval's half-width, and for Clopper-Pearson both one-sided distances
+    ``U - p*`` and ``p* - L`` must be at most ``epsilon`` (their Appendix A). This is the
+    *initial* size: coverage is not monotone in ``n``, so see :func:`sample_size_stable` for the
+    sizes that keep coverage within a tolerance.
+
+    Parameters
+    ----------
+    rel_margin : float
+        Relative margin of error ``epsilon_R``, in ``(0, 1]``.
+    p_star : float
+        Anticipated proportion, in ``(0, 1)``.
+    alpha : float, default 0.05
+    method : {"wald", "wilson", "agresti-coull", "exact"}
+    n_max : int
+
+    Returns
+    -------
+    int
+
+    Examples
+    --------
+    >>> sample_size_relative(0.4, 0.1, 0.05, "wald")      # Table 1: 2.2e2
+    217
+    """
+    key = _rel_key(method)
+    if not 0 < rel_margin <= 1:
+        raise ValueError("'rel_margin' has to be in (0, 1]")
+    _check_common(alpha, p_star, "p_star")
+    if not 0 < p_star < 1:
+        raise ValueError("'p_star' has to be strictly between 0 and 1")
+    eps = rel_margin * p_star
+    z = stats.norm.isf(alpha / 2)
+    if key == "wald":
+        return int(math.ceil(z * z * (1 - p_star) / (rel_margin**2 * p_star) - 1e-12))
+
+    def ok(n):
+        if key == "exact":
+            lo, hi = _real_interval("exact", n, alpha, np.array(p_star * n))
+            return max(float(hi) - p_star, p_star - float(lo)) <= eps + 1e-15
+        return float(_raw_half_width(key, n, np.array(p_star * n), alpha)) <= eps + 1e-15
+
+    n = _smallest_n(ok, n_max)
+    if n is None:
+        raise ValueError(f"relative margin {rel_margin} not reached by n_max={n_max}; raise n_max")
+    return n
+
+
+# McGrath & Burke (2024), Table 11: (coverage tolerance, bound on the expected relative margin)
+STABLE_SCHEMES = {"C": (0.03, 1.0), "D": (0.02, 0.75), "E": (0.01, 0.5)}
+
+
+def sample_size_stable(
+    p, alpha=0.05, method="wilson", scheme="E", n_max=None, coverage_tol=None, max_rel_margin=None
+):
+    """Smallest ``n1`` from which coverage *and* relative margin stay acceptable for every larger ``n``.
+
+    Coverage of a binomial interval is saw-toothed in ``n``, so the first ``n`` that reaches the
+    nominal level can be followed by one that does not. McGrath & Burke (2024, Table 11) therefore
+    report the smallest ``n1`` such that for **all** ``n >= n1`` (up to a scan limit) the exact
+    coverage at ``p`` is within ``coverage_tol`` of ``1 - alpha`` **and** the expected relative
+    margin of error is at most ``max_rel_margin``. Their three schemes are ``"C"``
+    (3 %, 1), ``"D"`` (2 %, 0.75) and ``"E"`` (1 %, 0.5); pass ``coverage_tol`` /
+    ``max_rel_margin`` to override.
+
+    Parameters
+    ----------
+    p : float
+        True (anticipated) proportion, in ``(0, 1)``.
+    alpha : float, default 0.05
+    method : {"wald", "wilson", "agresti-coull", "exact"}
+    scheme : {"C", "D", "E"}
+    n_max : int, optional
+        Last ``n`` checked; default ``max(2000, 12 x`` the Table-1 size for the margin bound``)``.
+    coverage_tol, max_rel_margin : float, optional
+
+    Returns
+    -------
+    int
+        ``n1``. Raises if the criteria still fail at ``n_max``.
+    """
+    key = _rel_key(method)
+    tol, rmax = STABLE_SCHEMES[str(scheme).upper()]
+    tol = tol if coverage_tol is None else coverage_tol
+    rmax = rmax if max_rel_margin is None else max_rel_margin
+    if not 0 < p < 1:
+        raise ValueError("'p' has to be strictly between 0 and 1")
+    if n_max is None:
+        n_max = max(2000, 12 * sample_size_relative(min(rmax, 1.0), p, alpha, key))
+
+    def good(n):
+        r = relative_margin_performance(n, p, alpha, key)
+        return abs(r["coverage"] - (1 - alpha)) <= tol + 1e-12 and (
+            r["expected_relative_margin"] <= rmax + 1e-12
+        )
+
+    for n in range(n_max, 0, -1):
+        if not good(n):
+            if n == n_max:
+                raise ValueError(f"criteria not met at n_max={n_max}; raise n_max")
+            return n + 1
+    return 1

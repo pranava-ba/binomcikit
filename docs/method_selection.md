@@ -1,7 +1,29 @@
 # Choosing a method
 
-*Which of the twelve intervals should I use?* The short answer for most real work:
-**use Wilson (Score)**; reach for the others for specific reasons.
+## First: what is your problem?
+
+`binomcikit` covers more than one proportion. Find your situation, then follow the link. Rows marked *(preview)* are outside the stability promise ({doc}`preview`).
+
+| You have… | Use | Guide |
+|---|---|---|
+| **One proportion**: x successes in n trials | `bk.ci`, `bk.interval` (the table below) | this page, {doc}`methods/index` |
+| One proportion and you want a guarantee, the shortest exact interval, or to peek while data arrive | the 45 extended methods (`bk.list_methods()`) | {doc}`methods/extended`, {doc}`methods/extended_exact`, {doc}`methods/betting` |
+| **Two independent groups** (A/B test, two treatments) | `bk.diff_interval` | {doc}`methods/two_proportions` *(preview)* |
+| A **ratio or odds ratio**, non-inferiority or equivalence, or **strata** | `bk.risk_ratio_interval`, `bk.odds_ratio_interval`, `bk.noninferiority_test`, `bk.mantel_haenszel` | {doc}`methods/ratio_noninferiority` *(preview)* |
+| **The same subjects twice** (before/after, two tests or two models on one test set) | `bk.paired_test`, `bk.paired_diff_interval` | {doc}`methods/paired` *(preview)* |
+| **Counts** (events per unit time, defects, a population size from capture–recapture) | `bk.poisson_interval`, `bk.hypergeom_interval` | {doc}`methods/poisson_hypergeometric` *(preview)* |
+| A **survey with an imperfect test** (prevalence from sensitivity and specificity samples) | `bk.seroprevalence_interval` | {doc}`methods/seroprevalence` *(preview)* |
+| A **diagnostic test's PPV or NPV** | `bk.predictive_value_interval` | {doc}`methods/predictive_values` *(preview)* |
+| **Pooled (group) tests** | `bk.pooled_estimate`, `bk.pooled_interval` | {doc}`methods/pooled_testing` *(preview)* |
+| A proportion **released with privacy noise** | `bk.dp_interval` | {doc}`methods/differential_privacy` *(preview)* |
+| To **size a study** or plan a width | `bk.sample_size`, `bk.power`, `bk.prob_width` | {doc}`planning` |
+| To **choose by measurement** | `bk.compare`, `bk.recommend` | {doc}`access_layer`, {doc}`evaluating_intervals` |
+
+## One proportion: which interval?
+
+*Which of the thirteen original intervals should I use?* The short answer for most real work:
+**use Wilson (Score)**; reach for the others for specific reasons. The 45 extended methods are listed in
+{doc}`methods/extended`.
 
 | method | use it when | avoid it when | call |
 |---|---|---|---|

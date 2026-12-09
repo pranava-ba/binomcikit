@@ -37,6 +37,15 @@ Function names follow a strict scheme — see the {doc}`naming convention <../ge
 ../reference/binomcikit.limits
 ../reference/binomcikit.methods
 ../reference/binomcikit.twoprop
+../reference/binomcikit.twoprop_exact
+../reference/binomcikit.poisson
+../reference/binomcikit.hypergeom
+../reference/binomcikit.paired
+../reference/binomcikit.seroprevalence
+../reference/binomcikit.predictive
+../reference/binomcikit.pooled
+../reference/binomcikit.dp
+../reference/binomcikit.effects
 ```
 
 ## Coverage probability (`covp`)

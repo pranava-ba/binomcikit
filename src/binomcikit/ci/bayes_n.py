@@ -11,6 +11,7 @@ import pandas as pd
 import scipy.stats as stats
 
 from .._hpd import hpd_beta
+from .._validate import is_real
 from . import _fast
 
 
@@ -24,7 +25,7 @@ def ciba(n, alp, a, b):
         raise ValueError("'a' is missing")
     if b is None:
         raise ValueError("'b' is missing")
-    if not isinstance(n, (int, float)) or n <= 0:
+    if not is_real(n) or n <= 0:
         raise ValueError("'n' has to be greater than 0")
     if not 0 <= alp <= 1:
         raise ValueError("'alpha' has to be between 0 and 1")

@@ -3,6 +3,7 @@ import pandas as pd
 import scipy.optimize as optimize
 import scipy.stats as stats
 
+from .._validate import is_integral, is_real
 from . import _fast
 
 
@@ -58,7 +59,7 @@ def ciwd(n, alp):
         raise ValueError("'alpha' is missing")
     if not 0 <= alp <= 1:
         raise ValueError("'alpha' has to be between 0 and 1")
-    if not isinstance(n, (int, float)) or n <= 0:
+    if not is_real(n) or n <= 0:
         raise ValueError("'n' has to be greater than 0")
 
     # INPUT n
@@ -122,9 +123,9 @@ def cisc(n, alp):
         raise ValueError("'n' is missing")
     if alp is None:
         raise ValueError("'alpha' is missing")
-    if alp > 1 or alp < 0 or not isinstance(alp, (float, int)) or isinstance(alp, np.ndarray):
+    if not 0 <= alp <= 1 or not is_real(alp) or isinstance(alp, np.ndarray):
         raise ValueError("'alpha' has to be between 0 and 1")
-    if not isinstance(n, (int, float)) or n <= 0:
+    if not is_real(n) or n <= 0:
         raise ValueError("'n' has to be greater than 0")
 
     # INPUT n
@@ -176,7 +177,7 @@ def cias(n, alp):
         raise ValueError("'alpha' is missing")
     if not 0 <= alp <= 1:
         raise ValueError("'alpha' has to be between 0 and 1")
-    if not isinstance(n, (int, float)) or n <= 0:
+    if not is_real(n) or n <= 0:
         raise ValueError("'n' has to be greater than 0")
 
     # INPUT
@@ -229,7 +230,7 @@ def cilr(n, alp):
         raise ValueError("'alpha' is missing")
     if not (0 < alp < 1):
         raise ValueError("'alpha' has to be between 0 and 1")
-    if not isinstance(n, (int, float)) or n <= 0:
+    if not is_real(n) or n <= 0:
         raise ValueError("'n' has to be greater than 0 and an integer or float")
 
     x = np.arange(n + 1)  # Generate values from 0 to n
@@ -297,9 +298,9 @@ def ciex(n, alp, e):
         raise ValueError("'alpha' is missing")
     if e is None:
         raise ValueError("'e' is missing")
-    if alp > 1 or alp < 0:
+    if not 0 <= alp <= 1:
         raise ValueError("'alpha' has to be between 0 and 1")
-    if not isinstance(n, int) or n <= 0:
+    if not is_integral(n) or n <= 0:
         raise ValueError("'n' has to be a positive integer")
 
     # Check if 'e' is a float or list/array
@@ -405,7 +406,7 @@ def citw(n, alp):
         raise ValueError("'alpha' is missing")
     if not 0 <= alp <= 1:
         raise ValueError("'alpha' has to be between 0 and 1")
-    if not isinstance(n, (int, float)) or n <= 0:
+    if not is_real(n) or n <= 0:
         raise ValueError("'n' has to be greater than 0")
 
     # INPUT n
@@ -467,9 +468,9 @@ def cilt(n, alp):
         raise ValueError("'n' is missing")
     if alp is None:
         raise ValueError("'alpha' is missing")
-    if alp > 1 or alp < 0:
+    if not 0 <= alp <= 1:
         raise ValueError("'alpha' has to be between 0 and 1")
-    if not isinstance(n, (int, float)) or n <= 0:
+    if not is_real(n) or n <= 0:
         raise ValueError("'n' has to be greater than 0")
 
     # Generate values from 0 to n
@@ -530,9 +531,9 @@ def ciall(n, alp):
         raise ValueError("'n' is missing")
     if alp is None:
         raise ValueError("'alpha' is missing")
-    if alp > 1 or alp < 0 or isinstance(alp, (list, tuple)):
+    if not 0 <= alp <= 1 or isinstance(alp, (list, tuple)):
         raise ValueError("'alpha' has to be between 0 and 1")
-    if not isinstance(n, (int, float)) or isinstance(n, (list, tuple)) or n <= 0:
+    if not is_real(n) or isinstance(n, (list, tuple)) or n <= 0:
         raise ValueError("'n' has to be greater than 0")
 
     # Assuming the CI methods are defined elsewhere and return DataFrames

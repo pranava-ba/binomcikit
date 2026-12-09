@@ -86,3 +86,9 @@ The **evaluation families** reuse the same method codes with a different prefix:
 
 See the {doc}`user guide <evaluating_intervals>` for what these mean and when to use
 each, or the {doc}`API reference <api/index>` for every function.
+
+## Beyond one proportion
+
+This page covers the single-proportion core. For two groups, paired data, ratios, counts, prevalence from
+imperfect or pooled tests, predictive values and private releases, start from {doc}`method_selection`
+("what is your problem?"); every one of them is called as `bk.<function>` in the same way.

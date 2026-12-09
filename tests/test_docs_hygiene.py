@@ -78,3 +78,25 @@ def test_roles_do_not_contain_math(path):
     text = path.read_text(encoding="utf-8-sig")
     for m in re.finditer(r"\{(?:doc|ref|term)\}`([^`]*)`", text):
         assert "$" not in m.group(1), f"{path.name}: math inside role: {m.group(0)}"
+
+
+# ---- Python sources: the same eaten-backslash damage can land in docstrings (``\tfrac`` -> TAB + ``frac``) ----
+PY_FILES = sorted((ROOT / "src").rglob("*.py"))
+MID_LINE_TAB = re.compile(r"\S\t|\t(?:frac|alpha|theta|times|beta|text|tilde|nu|rho)")
+
+
+@pytest.mark.parametrize("path", PY_FILES, ids=_ids(PY_FILES))
+def test_python_sources_have_no_control_characters_or_mid_line_tabs(path):
+    text = path.read_text(encoding="utf-8-sig")
+    assert not BAD_CONTROL.search(text), "control character (an eaten backslash escape?)"
+    for n, line in enumerate(text.splitlines(), 1):
+        assert not MID_LINE_TAB.search(line), f"{path.name}:{n}: tab in the middle of a line"
+
+
+def test_mid_line_tab_pattern_catches_the_known_corruption():
+    broken = (
+        "    .. math:: L(x) = " + chr(9) + "frac12"
+    )  # a TAB where the backslash of \tfrac was eaten
+    intact = "    .. math:: L(x) = " + chr(92) + "tfrac12"
+    assert MID_LINE_TAB.search(broken)
+    assert not MID_LINE_TAB.search(intact)

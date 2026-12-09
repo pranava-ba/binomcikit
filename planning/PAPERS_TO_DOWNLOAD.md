@@ -1,5 +1,28 @@
 # Papers to download for the primary-source checks
 
+> ## Status, 2026-10-04: most of this list is done
+> You saved 20 PDFs into **`research/`** (not `previous-work/`), and each was read against the code (page images for the tables). Results are in
+> `docs/methods/two_proportions.md`, `extended_approx.md`, `extended_exact.md`, and the tests in `tests/test_primary_sources.py` and
+> `tests/test_twoprop_exact.py`. By item below (A = section A, B = section B):
+>
+> | Item | File | Outcome |
+> |---|---|---|
+> | A1 Pratt 1968 | `peizer1968.pdf` is Part I; **`pratt1968.pdf` (Part II) arrived later the same day** | Read. Equation (10.6) is the closed-form inversion of the **Paulson–Camp cube-root** approximation (Pratt says the Peizer–Pratt z₁/z₂ cannot be inverted in closed form), and with a = n − x, b = x + 1, z = −1.96 it reproduces our `pratt` limits to every digit. Vollset's mirror definition of the lower limit is consistent with it. Upstream reports #6/#8 are now supported by the original text. Full account: `planning/PAPER_LIBRARY.md` |
+> | A2 Newcombe 1998 (difference) | not saved | **still missing** (the 88 values already matched came from the SAS paper) |
+> | A3 Newcombe 1998 (single) | `newcombe1998.pdf` | Table I: all seven methods on four data sets reproduce |
+> | A4 Miettinen–Nurminen 1985 | `miettinen1985.pdf` | variance factor S/(S−1) and Examples 3–4 reproduce |
+> | A5 Mee 1984 | not saved | **still missing** (still no DOI found) |
+> | A6 Agresti–Caffo 2000 | `agresti2000.pdf` | definition confirmed |
+> | A7 Brown–Cai–DasGupta 2001 | `document.pdf` | Table 4 reproduces; "symmetric prescription" confirms upstream report #1 |
+> | A8 Witting 1985 | not saved | **still missing**; upstream report #7 stays unconfirmed against the text |
+> | A9 Fagerland 2011 | `fagerland2011.pdf` | Table 3: four rows reproduce, one printed row is the Mee interval (see the docs page) |
+> | B Hauck–Anderson, Brown–Li, Agresti–Min, Santner–Snell, Chan–Zhang | present | definitions confirmed; the three exact unconditional methods are now implemented and reproduce their tables (one column of Agresti–Min's Table 3 differs, documented) |
+> | B Anscombe, Vollset, Blaker, Sterne, Casella | present | Vollset Table I, Blaker Table 1, Sterne (260 limits) and Casella Table 1 (209 of 210) reproduce; Anscombe's variance statement noted on the `arcsine-shifted` row; Wilson 1927 was not re-read |
+> | B Wang 2010 (`document2.pdf`), Sampson & Gail 2020 (`sampson2020.pdf`) | present | **not yet read in depth** (one-sided smallest interval for a difference; difference of relative risks; neither is implemented) |
+> | extra: Zieliński 2022 (`ANewExactConfidenceInterval.pdf`) | present | its interval is exact only on average over θ₁ (true coverage ≈ 0.93 near θ₁ = θ₂ = 0.5 from its own Table 1), so it is not implemented as an exact unconditional method |
+>
+> The newer literature is in `planning/RECENT_PAPERS_TO_DOWNLOAD.md`.
+
 > Prepared 2026-10-03. **Every DOI below was looked up in Crossref (title, authors, journal and volume matched, and the pages quoted are the ones Crossref returned; issue numbers are left out because I did not verify them) on that date; none comes
 > from memory.** The exceptions are marked "no DOI found". OpenAlex lists all of them as closed access, and the publishers' sites block
 > automated downloads, so I could not read any of them. Please save the PDFs into **`previous-work/`** (it is git-ignored; PDFs must never be

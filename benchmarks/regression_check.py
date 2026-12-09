@@ -7,7 +7,9 @@ Absolute times differ between machines (and between runs on a busy one: the 2026
 re-run was 2x slower than 2026-10-01 for *every* package), so each timing is divided by a
 **calibration workload** timed in the same process (sorting 2M floats + 100k inverse-beta calls).
 A regression is a call whose calibrated time rose by more than ``--factor`` (default 2x) over the
-baseline's; machine speed cancels out, a slower algorithm does not.
+baseline's. Calibration only absorbs load and clock-speed differences on one machine, not
+differences between CPU types, so CI first re-records the baseline from the reference commit on
+its own runner (.github/workflows/benchmark.yml).
 """
 
 from __future__ import annotations

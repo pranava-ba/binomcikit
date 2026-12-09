@@ -11,6 +11,7 @@ from __future__ import annotations
 import numpy as np
 import pandas as pd
 
+from .._validate import is_integral
 from ..ci._fast import yes_no
 
 
@@ -30,7 +31,7 @@ def validate(n, alp):
 def check_x(x, n):
     if x is None:
         raise ValueError("'x' is missing")
-    if not isinstance(x, (int, np.integer)) or x < 0 or x > n:
+    if not is_integral(x) or x < 0 or x > n:
         raise ValueError("'x' has to be an integer between 0 and n")
     return int(x)
 

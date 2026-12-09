@@ -15,6 +15,7 @@ import numpy as np
 from scipy import special
 
 from . import methods as _methods
+from ._validate import is_integral
 from .ci import _fast
 from .ci.blaker import _blaker_table
 from .ci.bootstrap import ciboot
@@ -108,9 +109,9 @@ def interval(x: int, n: int, alpha: float = 0.05, method: str = "wilson", **para
     >>> tuple(round(v, 4) for v in bk.interval(3, 20, 0.05, "wilson"))
     (0.0524, 0.3604)
     """
-    if not isinstance(n, (int, np.integer)) or n <= 0:
+    if not is_integral(n) or n <= 0:
         raise ValueError("'n' has to be a positive integer")
-    if not isinstance(x, (int, np.integer)) or x < 0 or x > n:
+    if not is_integral(x) or x < 0 or x > n:
         raise ValueError("'x' has to be an integer between 0 and n")
     if not 0 <= alpha <= 1:
         raise ValueError("'alpha' has to be between 0 and 1")
@@ -153,7 +154,7 @@ def limits(n: int, alpha: float = 0.05, method: str = "wilson", **params):
     >>> lo.shape, round(float(lo[3]), 4), round(float(hi[3]), 4)
     ((21,), 0.0524, 0.3604)
     """
-    if not isinstance(n, (int, np.integer)) or n <= 0:
+    if not is_integral(n) or n <= 0:
         raise ValueError("'n' has to be a positive integer")
     if not 0 <= alpha <= 1:
         raise ValueError("'alpha' has to be between 0 and 1")

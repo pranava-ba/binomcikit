@@ -1,5 +1,8 @@
 """Sphinx configuration for the binomcikit documentation."""
 import os
+
+# preview features warn on first use; the docs say so on each page, so keep the rendered output clean
+os.environ["BINOMCIKIT_PREVIEW_WARNINGS"] = "0"
 import sys
 
 sys.path.insert(0, os.path.abspath("../src"))
@@ -7,8 +10,8 @@ sys.path.insert(0, os.path.abspath("../src"))
 project = "binomcikit"
 author = "Vyasa R Rajeswaran, Pranava BA, Justindhas Y"
 copyright = "2026, " + author
-release = "3.0.8"
-version = "3.0.8"
+release = "6.0.0"
+version = "6.0.0"
 
 extensions = [
     "myst_nb",                  # MyST markdown + executable {code-cell} blocks (includes myst_parser)

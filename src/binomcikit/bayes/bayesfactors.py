@@ -12,6 +12,8 @@ import pandas as pd
 import scipy.stats as stats
 from scipy.special import beta as beta_fn
 
+from .._validate import is_real
+
 
 def _interpret(bf):
     if bf >= 150:
@@ -40,14 +42,14 @@ def _frame(x, bafa):
 def _check_th(th, name="th0"):
     if th is None:
         raise ValueError(f"'{name}' is missing")
-    if not isinstance(th, (int, float)) or not 0 < th <= 1:
+    if not is_real(th) or not 0 < th <= 1:
         raise ValueError(f"'{name}' has to be between 0 and 1")
 
 
 def _check_n(n):
     if n is None:
         raise ValueError("'n' is missing")
-    if not isinstance(n, (int, float)) or n <= 0:
+    if not is_real(n) or n <= 0:
         raise ValueError("'n' has to be greater than 0")
 
 

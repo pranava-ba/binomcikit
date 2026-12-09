@@ -32,7 +32,10 @@ warnings.filterwarnings("ignore")
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 SRC = os.path.join(ROOT, "src")
-RDIR = os.path.join(ROOT, "reference", "rpackage", "R")
+RDIR = next(
+    (d for d in (os.path.join(ROOT, "reference", "rpackage", "R"), os.path.join(ROOT, "binomcikit-reference", "reference", "rpackage", "R")) if os.path.isdir(d)),
+    os.path.join(ROOT, "reference", "rpackage", "R"),
+)
 REFDIR = os.path.join(ROOT, "docs", "reference")
 GH = "https://github.com/RajeswaranV/proportion/blob/master/R"
 FORCE = "--force" in sys.argv

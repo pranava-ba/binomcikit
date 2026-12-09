@@ -36,6 +36,7 @@ import importlib.util
 
 import numpy as np
 import pandas as pd
+from scipy import optimize, special, stats
 from scipy.special import betaln
 
 from ._common import bisect_monotone, check_x, single, table, validate
@@ -466,6 +467,56 @@ def _preb_cs(x, alpha, c):
     return lo, hi
 
 
+def _log_I(y, v):
+    r"""``log I(y; v)`` with ``I(y; v) = int_{-1}^{1} exp(y xi - v xi^2) dxi`` for ``y >= 0`` (Chugg-Ramdas eq. 3.5)."""
+    a = np.sqrt(v) - y / (2 * np.sqrt(v))
+    b = np.sqrt(v) + y / (2 * np.sqrt(v))
+    log_norm = np.log(2 * np.sqrt(v / np.pi))
+    if a >= 0:
+        return y * y / (4 * v) + np.log(special.erf(a) + special.erf(b)) - log_norm
+    # a < 0 (y > 2v): erf(a) + erf(b) = erfc(-a) - erfc(b), written with erfcx to avoid overflow
+    l1 = np.log(special.erfcx(-a)) + (y - v)
+    l2 = np.log(special.erfcx(b)) + (-y - v)
+    return l1 + np.log1p(-np.exp(l2 - l1)) - log_norm
+
+
+def _eb_constants(x, alpha, kappa):
+    x = np.asarray(x, dtype=float)
+    t = np.arange(1, x.size + 1)
+    xhat = (0.5 + np.cumsum(x) - x) / t  # predictable: (1/2 + sum_{j<t} X_j) / t
+    d = np.abs(x - xhat)
+    psi = -np.log1p(-d) - d
+    u = 1.0 / (2 * kappa**2) + np.cumsum(psi)
+    z = stats.norm.cdf(1 / kappa) - stats.norm.cdf(-1 / kappa)
+    g = kappa * z * np.sqrt(2 * np.pi) / alpha
+    return t, u, z, g
+
+
+def _eb_cs(x, alpha, kappa, exact):
+    """Empirical-Bernstein CS of Chugg & Ramdas (2025): closed form (Thm 3.3) or exact mixture (Prop 3.1)."""
+    t, u, z, g = _eb_constants(x, alpha, kappa)
+    p = np.cumsum(x) / t
+    if exact:
+        half = np.empty(t.size)
+        for i in range(t.size):
+            f = lambda y, v=u[i]: _log_I(y, v) - np.log(g)  # noqa: E731
+            hi = 1.0
+            while f(hi) < 0:
+                hi *= 2
+            half[i] = optimize.brentq(f, 0.0, hi, xtol=1e-12) / t[i]
+        valid = np.ones(t.size, dtype=bool)
+    else:
+        valid = np.sqrt(np.pi / u) * (np.exp(u / 4) - 0.5) >= g
+        # t0 is the first time the condition holds; the CS is claimed from t0 onwards
+        first = np.argmax(valid) if valid.any() else t.size
+        valid = np.arange(t.size) >= first
+        ell = np.log(kappa * z / alpha / (1 - np.exp(-u / 4)))
+        half = (2 / t) * np.sqrt(u * (ell + 0.5 * np.log(2 * u)))
+    lo = np.where(valid, np.maximum(p - half, 0.0), 0.0)
+    hi_ = np.where(valid, np.minimum(p + half, 1.0), 1.0)
+    return lo, hi_
+
+
 def cibetseq(data, alpha=0.05, method="hedged", running_intersection=True, **params):
     r"""Anytime-valid confidence **sequence** for a 0/1 stream.
 
@@ -484,7 +535,11 @@ def cibetseq(data, alpha=0.05, method="hedged", running_intersection=True, **par
         ``"hedged"`` -- hedged-capital betting CS (tightest; grid-based, ``breaks`` controls
         resolution, default 1000, plus ``theta``, ``trunc``); ``"mixture"`` -- exact beta-binomial
         mixture (``a``, ``b``); ``"normal"`` -- sub-Gaussian normal mixture (``n_opt``);
-        ``"preb"`` -- closed-form predictable-plug-in empirical Bernstein (``trunc``).
+        ``"preb"`` -- closed-form predictable-plug-in empirical Bernstein (``trunc``);
+        ``"ceb"`` -- Chugg & Ramdas (2025) closed-form empirical-Bernstein CS (Theorem 3.3,
+        ``kappa`` default 0.25), claimed from its data-dependent start time ``t0`` and trivial
+        ``[0, 1]`` before; ``"ceb-exact"`` -- the underlying exact mixture CS (Proposition 3.1,
+        by root finding), valid at every ``t``.
     running_intersection : bool, default True
         Intersect the intervals over time (still valid, and never wider than any past one).
     **params
@@ -517,8 +572,12 @@ def cibetseq(data, alpha=0.05, method="hedged", running_intersection=True, **par
         lo, hi = _normal_cs(x, alpha, params.get("n_opt", max(x.size, 1)))
     elif key in ("preb", "pr-pl-eb", "empirical-bernstein"):
         lo, hi = _preb_cs(x, alpha, params.get("trunc", 0.5))
+    elif key in ("ceb", "closed-form-eb", "ceb-exact"):
+        lo, hi = _eb_cs(x, alpha, params.get("kappa", 0.25), key == "ceb-exact")
     else:
-        raise ValueError(f"unknown method {method!r}; choose hedged, mixture, normal or preb")
+        raise ValueError(
+            f"unknown method {method!r}; choose hedged, mixture, normal, preb, ceb or ceb-exact"
+        )
     if running_intersection:
         lo, hi = np.maximum.accumulate(lo), np.minimum.accumulate(hi)
     t = np.arange(1, x.size + 1)

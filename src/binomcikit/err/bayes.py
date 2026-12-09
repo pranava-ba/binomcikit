@@ -6,6 +6,7 @@ intervals from the 1xx ``ciba``.
 
 import pandas as pd
 
+from .._validate import is_real
 from ..ci import ciba
 from .base_all import _error, _validate
 
@@ -13,9 +14,9 @@ from .base_all import _error, _validate
 def errba(n, alp, phi, f, a, b):
     """Error/failure of the Bayesian credible interval (R errBA)."""
     _validate(n, alp, phi, f)
-    if not isinstance(a, (int, float)) or a < 0:
+    if not is_real(a) or a < 0:
         raise ValueError("'a' has to be greater than or equal to 0")
-    if not isinstance(b, (int, float)) or b < 0:
+    if not is_real(b) or b < 0:
         raise ValueError("'b' has to be greater than or equal to 0")
 
     ba = ciba(n, alp, a, b)

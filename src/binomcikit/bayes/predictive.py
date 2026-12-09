@@ -9,19 +9,21 @@ import pandas as pd
 from scipy.special import beta as beta_fn
 from scipy.special import comb
 
+from .._validate import is_real
+
 
 def _validate(n, m, a1, a2):
     if n is None:
         raise ValueError("'n' is missing")
     if m is None:
         raise ValueError("'m' is missing")
-    if not isinstance(n, (int, float)) or n <= 0:
+    if not is_real(n) or n <= 0:
         raise ValueError("'n' has to be greater than 0")
-    if not isinstance(m, (int, float)) or m <= 0:
+    if not is_real(m) or m <= 0:
         raise ValueError("'m' has to be greater than 0")
-    if not isinstance(a1, (int, float)) or a1 < 0:
+    if not is_real(a1) or a1 < 0:
         raise ValueError("'a1' has to be greater than or equal to 0")
-    if not isinstance(a2, (int, float)) or a2 < 0:
+    if not is_real(a2) or a2 < 0:
         raise ValueError("'a2' has to be greater than or equal to 0")
 
 
@@ -48,9 +50,9 @@ def probprex(x, n, xnew, m, a1, a2):
     if xnew is None:
         raise ValueError("'xnew' is missing")
     _validate(n, m, a1, a2)
-    if not isinstance(x, (int, float)) or x < 0 or x > n:
+    if not is_real(x) or x < 0 or x > n:
         raise ValueError("'x' has to be a positive integer between 0 and n")
-    if not isinstance(xnew, (int, float)) or xnew < 0 or xnew > m:
+    if not is_real(xnew) or xnew < 0 or xnew > m:
         raise ValueError("'xnew' has to be a positive integer between 0 and m")
     preprb = float(
         comb(m, xnew) / beta_fn(x + a1, n - x + a2) * beta_fn(xnew + x + a1, m + n - xnew - x + a2)

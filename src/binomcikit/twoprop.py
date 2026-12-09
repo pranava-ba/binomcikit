@@ -16,7 +16,17 @@ methods are the ones recommended in Newcombe (1998) and Fagerland, Lydersen & La
 ``hauck-anderson``             Wald with ``n - 1`` variances and a ``1 / (2 min(n1, n2))`` correction
 ``brown-li``                   Wald around the Jeffreys-shrunken proportions ``(x + 1/2) / (n + 1)``
 ``miettinen-nurminen-brown-li``  ``2/3`` of the MN limits plus ``1/3`` of the Brown-Li limits
+``fiducial``                   Krishnamoorthy et al.'s closed-form fiducial interval (via Cao et al. 2025, eq. 11)
+``eo``                         Mohammed's elliptically optimal interval (range of ``p1 - p2`` over the score ellipse)
+``mp`` / ``mp-improved`` / ``mp-final``  Cao, Wang & Xie's optimal exact intervals: most-probable test, one and repeated h-function
+                               improvement (small samples; see :mod:`binomcikit.twoprop_optimal`)
+``chan-zhang``                 exact unconditional: two one-sided score tests (Chan & Zhang 1999)
+``agresti-min``                exact unconditional: one two-sided score test (Agresti & Min 2001)
+``santner-snell``              exact unconditional: tail method on ``p1 - p2`` (Santner & Snell 1980)
 =============================  ===========================================================
+
+The last three are *exact*: their coverage is at least ``1 - alpha`` for every ``(p1, p2)``. They enumerate
+every table, so they suit small and moderate samples (see :mod:`binomcikit.twoprop_exact`).
 
 Every method returns limits clipped to ``[-1, 1]`` (a difference of proportions cannot leave it).
 :func:`diff_interval` returns the two limits, :func:`diff_ci` a one-row table, and
@@ -32,17 +42,24 @@ References
   differences of proportions result from adding two successes and two failures*, Am. Statistician 54.
 * Fagerland, Lydersen & Laake (2011), *Recommended confidence intervals for two independent
   binomial proportions*, Statistical Methods in Medical Research 24.
+* Chan & Zhang (1999), Biometrics 55, 1202-1209; Agresti & Min (2001), Biometrics 57, 963-971;
+  Santner & Snell (1980), JASA 75, 386-394 (the exact unconditional methods).
 """
 
 from __future__ import annotations
 
 import math
+from functools import lru_cache
 
 import numpy as np
 import pandas as pd
 from scipy import optimize
+from scipy.stats import beta as _beta
 
+from ._preview import preview
 from .ci import _fast
+from .twoprop_exact import exact_limits
+from .twoprop_optimal import optimal_limits
 
 __all__ = ["diff_ci", "diff_interval", "list_diff_methods"]
 
@@ -141,6 +158,78 @@ def _mn_brown_li(x1, n1, x2, n2, z, k=2.0 / 3.0):
     return k * lo_mn + (1 - k) * lo_bl, k * hi_mn + (1 - k) * hi_bl
 
 
+def _eo(x1, n1, x2, n2, z):
+    """Mohammed's elliptically optimal interval; see :func:`_eo_limits` (cached by the observed difference)."""
+    return _eo_limits(int(x1) * int(n2) - int(x2) * int(n1), int(n1), int(n2), float(z))
+
+
+@lru_cache(maxsize=65536)
+def _eo_limits(num, n1, n2, z):
+    """Mohammed's elliptically optimal (EO) interval (arXiv:2609.10865, Lemma 4 and Definition 2).
+
+    The range of ``q1 - q2`` over the ellipse ``(d - (q1 - q2))^2 <= z^2 V(q1, q2)`` inside the unit square; equivalently
+    ``delta`` is in the interval iff ``|d - delta| <= z sqrt(V*(delta))`` with ``V*`` the *profiled* variance
+    ``max over q1`` of ``q1 (1 - q1) / n1 + q2 (1 - q2) / n2`` (the score interval with the nuisance variance maximised
+    instead of estimated). With ``n_lo = min(n1, n2)`` and ``n_hi = max(n1, n2)``,
+    ``V*(delta) = |delta| (1 - |delta|) / n_lo`` for ``|delta| > (n_lo + n_hi) / (2 n_hi)`` and
+    ``(n_lo + n_hi) / (4 n_lo n_hi) - delta^2 / (n_lo + n_hi)`` otherwise. It depends on the data only through ``d``.
+    """
+    n_lo, n_hi = min(n1, n2), max(n1, n2)
+    edge = (n_lo + n_hi) / (2.0 * n_hi)
+    d = num / (n1 * n2)  # = x1 / n1 - x2 / n2
+
+    def v_star(delta):
+        a_ = abs(delta)
+        if a_ > edge:
+            return a_ * (1 - a_) / n_lo
+        return (n_lo + n_hi) / (4.0 * n_lo * n_hi) - delta * delta / (n_lo + n_hi)
+
+    def g(delta):
+        return (d - delta) ** 2 - z * z * v_star(delta)
+
+    # the accepted set {g <= 0} is an interval containing d: bracket its two ends on a grid, then refine by Brent
+    grid = np.unique(np.concatenate([np.linspace(-1.0, 1.0, 4001), [d]]))
+    vals = np.array([g(t) for t in grid])
+    inside = np.nonzero(vals <= 1e-15)[0]
+    i, j = int(inside[0]), int(inside[-1])
+    lower = (
+        -1.0 if i == 0 else float(optimize.brentq(g, grid[i - 1], grid[i], xtol=1e-14, rtol=1e-14))
+    )
+    upper = (
+        1.0
+        if j == grid.size - 1
+        else float(optimize.brentq(g, grid[j], grid[j + 1], xtol=1e-14, rtol=1e-14))
+    )
+    return lower, upper
+
+
+def _fiducial(x1, n1, x2, n2, alpha):
+    """Krishnamoorthy et al.'s fiducial interval, in the form of Cao, Wang & Xie (2025, eq. 11).
+
+    With ``x' = x + 1/2``, ``n' = n + 1`` and ``p' = x' / n'`` the limits are ``p1' - p2' -/+ sqrt(a^2 + b^2)`` where ``a`` and ``b``
+    are the distances of each shrunken proportion from beta quantiles of ``Beta(x', n' - x')``. Closed form, but **not exact**: Cao et
+    al. show its infimum coverage is 0 (it collapses where one proportion is near 0 or 1), so treat it as a comparison method.
+    """
+    xp1, np1, xp2, np2 = x1 + 0.5, n1 + 1.0, x2 + 0.5, n2 + 1.0
+    p1, p2 = xp1 / np1, xp2 / np2
+    a = alpha / 2
+    lo = (
+        p1
+        - p2
+        - math.sqrt(
+            (p1 - _beta.ppf(a, xp1, np1 - xp1)) ** 2 + (p2 - _beta.ppf(1 - a, xp2, np2 - xp2)) ** 2
+        )
+    )
+    hi = (
+        p1
+        - p2
+        + math.sqrt(
+            (p1 - _beta.ppf(1 - a, xp1, np1 - xp1)) ** 2 + (p2 - _beta.ppf(a, xp2, np2 - xp2)) ** 2
+        )
+    )
+    return float(lo), float(hi)
+
+
 # ------------------------------------------------------------------------------ score methods
 def _restricted_mle(x1, n1, x2, n2, delta):
     """MLE of ``(p1, p2)`` under ``p1 - p2 = delta``: the log-likelihood is concave in ``p1``."""
@@ -196,7 +285,7 @@ def _score_limits(x1, n1, x2, n2, z, miettinen_nurminen):
 
 
 # ------------------------------------------------------------------------------ dispatcher
-def _kernels(z):
+def _kernels(z, alpha=None):
     return {
         "wald": lambda a, b, c, d: _wald(a, b, c, d, z),
         "wald-cc": lambda a, b, c, d: _wald(a, b, c, d, z, cc=True),
@@ -210,6 +299,8 @@ def _kernels(z):
         "hauck-anderson": lambda a, b, c, d: _hauck_anderson(a, b, c, d, z),
         "brown-li": lambda a, b, c, d: _brown_li(a, b, c, d, z),
         "miettinen-nurminen-brown-li": lambda a, b, c, d: _mn_brown_li(a, b, c, d, z),
+        "fiducial": lambda a, b, c, d: _fiducial(a, b, c, d, alpha),
+        "eo": lambda a, b, c, d: _eo(a, b, c, d, z),
     }
 
 
@@ -221,6 +312,8 @@ _ALIASES = {
     "score": "miettinen-nurminen",
     "ac": "agresti-caffo",
     "fleiss": "wald-cc",
+    "krishnamoorthy": "fiducial",
+    "elliptically-optimal": "eo",
 }
 
 _CATALOGUE = [
@@ -261,9 +354,61 @@ _CATALOGUE = [
         "root-finding",
         "Laud & Dane 2014 (k = 2/3 weighting of the two limits)",
     ),
+    (
+        "fiducial",
+        "Fiducial (Krishnamoorthy et al.)",
+        "closed-form",
+        "Cao, Wang & Xie 2025, Stat. Methods Med. Res. 34 (eq. 11); infimum coverage 0",
+    ),
+    (
+        "eo",
+        "Elliptically optimal (Mohammed)",
+        "root-finding",
+        "Mohammed 2026, arXiv:2609.10865 (preprint); conservative, never under-covers under the normal approximation",
+    ),
+    (
+        "mp",
+        "Most probable (MP) exact",
+        "exact-optimal",
+        "Cao, Wang & Xie 2025, Stat. Methods Med. Res. 34 (C0)",
+    ),
+    (
+        "mp-improved",
+        "MP, one h-function step",
+        "exact-optimal",
+        "Cao, Wang & Xie 2025 (C^I; Wang 2010 h-function method)",
+    ),
+    (
+        "mp-final",
+        "MP, final improved",
+        "exact-optimal",
+        "Cao, Wang & Xie 2025 (C^IF)",
+    ),
+    (
+        "chan-zhang",
+        "Chan-Zhang exact unconditional",
+        "exact-unconditional",
+        "Chan & Zhang 1999, Biometrics 55",
+    ),
+    (
+        "agresti-min",
+        "Agresti-Min exact unconditional",
+        "exact-unconditional",
+        "Agresti & Min 2001, Biometrics 57",
+    ),
+    (
+        "santner-snell",
+        "Santner-Snell exact unconditional",
+        "exact-unconditional",
+        "Santner & Snell 1980, JASA 75",
+    ),
 ]
 
+_EXACT = ("chan-zhang", "agresti-min", "santner-snell")
+_OPTIMAL = ("mp", "mp-improved", "mp-final")
 
+
+@preview
 def list_diff_methods():
     """Catalogue of the difference-of-proportions methods (one row per method)."""
     return pd.DataFrame(_CATALOGUE, columns=["method", "label", "cost", "reference"])
@@ -282,7 +427,8 @@ def _validate(x1, n1, x2, n2, alpha):
             raise ValueError(f"'{name}' has to be an integer")
 
 
-def diff_interval(x1, n1, x2, n2, alpha=0.05, method="newcombe"):
+@preview
+def diff_interval(x1, n1, x2, n2, alpha=0.05, method="newcombe", max_cells=None, berger_boos=None):
     """Confidence interval ``(lower, upper)`` for ``p1 - p2`` from two independent samples.
 
     Parameters
@@ -295,6 +441,14 @@ def diff_interval(x1, n1, x2, n2, alpha=0.05, method="newcombe"):
         One of :func:`list_diff_methods` (``"mn"`` / ``"score"`` are aliases of
         ``"miettinen-nurminen"``). Newcombe's hybrid score is the default: it never leaves
         ``[-1, 1]``, is defined for every table (including zero cells) and has good coverage.
+    max_cells : int, optional
+        Only for the exact methods (``"chan-zhang"``, ``"agresti-min"``, ``"santner-snell"``): refuse
+        tables with ``(n1 + 1) * (n2 + 1)`` above this (default 30000), as they enumerate every table.
+    berger_boos : float, optional
+        Only for the exact methods: the Berger-Boos ``gamma`` (e.g. ``0.001`` as in Chan & Zhang 1999; default
+        off). The nuisance parameter is searched only over the range compatible with two Clopper-Pearson
+        ``100 (1 - gamma)%`` intervals, at the price of reducing each tail's size by ``gamma``; see
+        :mod:`binomcikit.twoprop_exact`.
 
     Returns
     -------
@@ -304,11 +458,26 @@ def diff_interval(x1, n1, x2, n2, alpha=0.05, method="newcombe"):
     key = _ALIASES.get(str(method).lower().strip(), str(method).lower().strip())
     _validate(x1, n1, x2, n2, alpha)
     z = _fast.zcrit(alpha)
-    kernels = _kernels(z)
-    if key not in kernels:
-        known = sorted(set(kernels) | set(_ALIASES))
+    kernels = _kernels(z, alpha)
+    if key in _EXACT:
+        gamma = 0.0 if berger_boos is None else berger_boos
+        kernel = lambda a, b, c, d: exact_limits(
+            a, b, c, d, alpha, key, max_cells, gamma
+        )  # noqa: E731
+    elif key in _OPTIMAL:
+        if berger_boos is not None:
+            raise ValueError(
+                "'berger_boos' applies only to the exact unconditional methods "
+                + str(sorted(_EXACT))
+            )
+        kernel = lambda a, b, c, d: optimal_limits(a, b, c, d, alpha, key, max_cells)  # noqa: E731
+    elif berger_boos is not None:
+        raise ValueError("'berger_boos' applies only to the exact methods " + str(sorted(_EXACT)))
+    elif key in kernels:
+        kernel = kernels[key]
+    else:
+        known = sorted(set(kernels) | set(_ALIASES) | set(_EXACT))
         raise ValueError(f"unknown method {method!r}; choose from {known}")
-    kernel = kernels[key]
     a, b, c, d = np.broadcast_arrays(*(np.asarray(v) for v in (x1, n1, x2, n2)))
     if a.ndim == 0:
         lo, hi = kernel(int(a), int(b), int(c), int(d))
@@ -320,6 +489,7 @@ def diff_interval(x1, n1, x2, n2, alpha=0.05, method="newcombe"):
     return np.maximum(lo, -1.0), np.minimum(hi, 1.0)
 
 
+@preview
 def diff_ci(x1, n1, x2, n2, alpha=0.05, method="newcombe"):
     """One-row table: estimate and interval for ``p1 - p2`` (scalar inputs)."""
     lo, hi = diff_interval(x1, n1, x2, n2, alpha, method)

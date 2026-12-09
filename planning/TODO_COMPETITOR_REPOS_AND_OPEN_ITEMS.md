@@ -62,12 +62,13 @@ Rules: verify every number against the raw source; don't implement from memory; 
 
 ## 2. Everything still open from the 2026-10-01 session
 
-### Methods not implemented (primary text unavailable)
-- [ ] Andersson–Nerman
-- [ ] Schilling–Doi LCO
-- [ ] Wang
-- [ ] Guan
-- [ ] McGrath–Burke
+### Methods not implemented
+*Updated 2026-10-04: the primary texts for all five have arrived in `research/` and are fully specified; the list below is now an implementation backlog, not a "text unavailable" list. See section 3 and `planning/PAPER_LIBRARY.md`.*
+- [ ] Andersson–Nerman: closed form, verified (expected length 0.3063); see 3.1
+- [ ] Schilling–Doi LCO: algorithm in the paper, no offline oracle tables; see 3.3
+- [ ] Wang admissible / refined Clopper–Pearson: golden tables printed, R `ExactCIone` is the oracle; see 3.3
+- [ ] Guan generalized score (and the Blyth–Still Wald interval): closed form; see 3.1
+- [ ] McGrath–Burke: a planning rule (relative margin of error), not an interval; see 3.2
 
 ### Performance
 - [x] Speed up Sterne (n=1000 ≈ 3.3 s, n=5000 ≈ 82 s) and Blyth–Still–Casella using `scipy.special` ufuncs / numba
@@ -96,3 +97,65 @@ Rules: verify every number against the raw source; don't implement from memory; 
 - [x] Commit the session's work (committed on `main`, not pushed). Still to respect: never commit `previous-work/*.pdf`
 - [ ] Re-run `paper-explorer/scripts/build_corpus.py` periodically; it needs `paper-explorer/.env` (never move the key into tracked files)
 - [ ] The scorer reads abstracts only; confirm "strong" papers in the full text before citing
+
+## 3. From the 2026-10-04 paper review (`planning/PAPER_LIBRARY.md`)
+
+Each item names the papers that specify it and the printed numbers it can be tested against. Tick an item only when the test exists *and* the docs page is updated (docs are a hard gate).
+
+### 3.0 Done on 2026-10-04 (code uncommitted)
+- [x] Exact unconditional difference intervals `chan-zhang`, `agresti-min`, `santner-snell` (`twoprop_exact.py`, `tests/test_twoprop_exact.py`)
+- [x] Registry method `mean-pratt` (Vollset), 36 methods
+- [x] Primary-source golden tests (`tests/test_primary_sources.py`): Vollset, Newcombe, Brown–Cai–DasGupta, Miettinen–Nurminen, Fagerland, Blaker, Sterne, Casella
+- [x] Markdown repair and `tests/test_docs_hygiene.py` (also scans `src/**/*.py`)
+- [x] Recent-literature scan (`paper-explorer/scripts/recent_scan.py`) and the two download lists
+- [x] Read all 67 supplied papers; combined list `planning/PAPER_LIBRARY.md`
+
+### 3.1 New single-proportion methods (small each)
+- [x] `andersson-nerman` one-sample (Andersson 2024), done 2026-10-04, code uncommitted; [ ] optional two-sample version (Andersson 2025, experimental: it under-covers at p2 = 0.1). Tests: expected length 0.3063 at n=40, p=0.5; coverage ≥ Wilson on a grid
+- [x] (done 2026-10-04, code uncommitted) `guan` generalized score, a = 0.3 (Guan 2012) and `wald-bs` Blyth–Still Wald (Guan eq. 3 / Vollset WBS). Tests: Vollset Table I WBS row
+- [x] (done 2026-10-04, code uncommitted) Level-tuned intervals `tune="l2"|"acd"` for Wilson, Agresti–Coull, logit, Clopper–Pearson (Konietschke & Brunner 2026; Reiczigel 2003). Tests: Konietschke Table 2 (n=10, all x); the Wilson/ACD column already reproduces by hand
+- [x] (done 2026-10-04) Docs only: reword `pratt` everywhere as the Paulson–Camp cube-root inversion (Pratt II eq. 10.6). Done in the `ciprat` docstring and `extended_approx.md`; check the other pages that say "Pratt's normal approximation"
+- [x] (done 2026-10-04; Mattner bound pinned in `tests/test_primary_sources.py`) Docs only: cite Mattner Theorem 4.1 (explicit Clopper–Pearson bound, 0 violations in 12,972 cases), Coppola & Mazo (use Clopper–Pearson, not conformal, for safety certification), Shekhar & Ramdas (betting optimality), Anscombe's variance note on the `arcsine-shifted` row
+
+### 3.2 Planning layer
+- [x] (done 2026-10-04, code uncommitted) `sample_size(..., criterion="worst")`: smallest n whose worst-case Clopper–Pearson width over all x is ≤ the target, plus the Okamoto bound as a baseline (Bu & Sun 2024). Tests: five (ε, δ) pairs already reproduce exactly (76, 402, 680, 9701, 16684)
+- [x] (done 2026-10-04, code uncommitted; Table 1, 7, 9, 11 (p*=0.1), 13 reproduce) Relative margin of error ε_R = ε/p* (McGrath & Burke 2024) with their Tables 1, 10, 11 as tests
+- [x] (done 2026-10-04, code uncommitted; `compare` is per-observed-x so the criteria went to `recommend`) Criteria in `compare`/`recommend`: prior expected width (Yang et al. 2023; 12 table values already reproduce) and the interval score (Hofer & Held 2022)
+- [ ] After Liu 2025 arrives: Wilson-based sample size with assurance
+
+### 3.3 Exact and optimal intervals (medium to large)
+- [x] (done 2026-10-04, code uncommitted) Wang's admissible exact interval, refined Clopper–Pearson (Wang 2014, Wang et al. 2025): reproduces Table 1 (n=8), Table 2, n=1000/1001 middle outcomes and the n=2514 example. **Correction:** [0.4689, 0.5301] is for n=**1001** (n=1000 gives [0.4693, 0.5307]). Not done: Poisson and hypergeometric versions (3.3 item 3); not compared with R `ExactCIone` (no R here)
+- [x] (done 2026-10-04, code uncommitted) LCO (Schilling & Doi 2014): n=20 worked example, Tables 1 and 2, the n=12 BSC comparison and the n=21 nesting violation reproduce. Not tested: Crow's counter-example (Crow's interval is not implemented). New finding: our `bsc` is longer than LCO in 14 of 180 cases
+- [x] (done 2026-10-04, code uncommitted) Poisson (Garwood, mid-P, score, Jeffreys, LAC, admissible) and hypergeometric (M and N; exact and admissible) intervals; Tables 1-2 of Garthwaite et al. and all of Wang et al.'s examples reproduce. Not done: LAC for the negative binomial / logit examples; no R `ExactCIone` cross-check
+- [x] (done 2026-10-04, code uncommitted; Chan & Zhang Table 1 restricted columns reproduce) Berger–Boos restriction for the exact unconditional methods (Fagerland 2011; Chan & Zhang restricted-domain columns, γ = 0.001)
+
+### 3.4 Two-proportion and paired data
+- [x] (done 2026-10-04, code uncommitted; 19 of the paper's 24 tests, ODT/ODMT omitted because their printed formulas do not reproduce the printed example; the exact interval of Cao et al. 2026 is not available) Paired data: McNemar-family tests and a paired-difference interval (Roldán-Nofuentes et al. 2024; exact interval in Cao et al. 2026, not yet downloaded). Highest-value gap for "compare two models on one test set"
+- [x] (done 2026-10-04, code uncommitted) Ratio and odds-ratio intervals, stratified analysis (CMH + Mantel-Haenszel OR/RR), equivalence/TOST and Farrington–Manning non-inferiority (feature parity with `PropTestR`). Not done: exact stratified difference interval (Shao & Ye 2026 not available), Wang–Lu–Xie exact ratio intervals
+- [x] (done 2026-10-04, code uncommitted) Verify before adopting: elliptically optimal interval (Mohammed 2026) — verified against all of Tables 2-3 and the Fig. 9 intervals, adopted as `"eo"`; Cao et al.'s fiducial (verified) and most-probable (C0 to 0.1%; the h-function improvement of MP differs from Table 4 at n = 5, see docs) intervals adopted as `"fiducial"`, `"mp"`, `"mp-improved"`, `"mp-final"`
+- [ ] Brown & Li "recentered" interval: not implementable from the paper (truncation rule defined for the hypothesised difference); needs the authors' code or a derivation
+- [ ] Source the "2/3 Miettinen–Nurminen + 1/3 Brown–Li" blend (it is not in Brown & Li 2005)
+
+### 3.5 New problem areas
+- [x] Prevalence with an imperfect test: DiCiccio et al. 2022 done in `seroprevalence.py` (delta, projection, score, phi, LR; Santa Clara Tables 1/2/4 reproduced except projection lower end and LR upper end, see docs). [ ] still open: finite-sample-valid bootstrap grid interval, R~n, Cai et al. 2023 exact method
+- [x] PPV/NPV intervals: Gart–Nam, Fieller, delta (= Zhou standard), MOVER-J done in `predictive.py`, golden-tested on the CIfinder worked example. [ ] still open: Walter, Pepe, Zhou continuity-corrected, bootstrap (not reproduced)
+- [x] Differentially private proportions: Kao & Reiter 2025 done in `dp.py` (Bayesian, exact, Wald/Wilson-DP; Laplace and discrete Gaussian). [ ] still open: Hall et al. 2026 (not found), clipped-release variants
+- [x] Pooled-testing prevalence with Firth correction: Hepworth & Biggerstaff 2017 (the 2026 paper was not found) done in `pooled.py` (Firth/Burrows/Gart/MLE; exact, LR, score, Wald intervals), all published bias numbers reproduced. [ ] still open: the 2026 paper's Firth-based intervals, if it can be obtained
+- [x] Sequential: closed-form empirical-Bernstein confidence sequence (Chugg & Ramdas 2025, Theorem 3.3) done as `cibetseq(method="ceb"/"ceb-exact")`, validated by simulation. [ ] still open: A/B asymptotic confidence sequences (Maharaj et al. 2023) only after Waudby-Smith et al. 2024 is obtained
+
+### 3.6 Papers still to obtain (12)
+- [ ] Waudby-Smith et al. 2024 (time-uniform CLT): unblocks the A/B confidence sequence
+- [ ] Newcombe 1998 (difference), Mee 1984, Witting 1985
+- [ ] Liu 2025 (Wilson sample size with assurance), Zieliński 2022 (randomised Clopper–Pearson)
+- [ ] Chen 2026, Feng/Leemis 2022, Wang–Lu–Xie 2022, Shao & Ye 2026, Cao 2026, `cicalc`
+- [ ] Re-run `paper-explorer/scripts/recent_scan.py` before any release (last run 2026-10-04; the newest month may be missing)
+
+### 3.7 Not recommended (reasons in `planning/PAPER_LIBRARY.md`)
+Hawila & Berg 2023 (asymptotic, non-monotone, incoherent); Antwi et al. 2025 (Monte-Carlo-tuned, not reproducible); Zieliński 2022 as an "exact" interval (true coverage ≈ 0.93); Peer & Azriel 2024 (global optimisation, n ≤ 15, 1.5–5% gain); Sungboonchoo & Paichit 2023 (low value)
+
+### 3.8 Housekeeping from this session
+- [ ] Commit the 2026-10-04 code and docs (nothing committed; needs the user's go-ahead). Never commit `research/*.pdf`
+- [ ] Rotate the OpenAlex API key (it was echoed once in an error URL; the script now redacts it)
+- [x] `tools/gen_reference_pages.py` now finds the moved R-package folder (`binomcikit-reference/reference/rpackage`); re-run 2026-10-04 (19 stub pages added, existing pages kept)
+- [ ] Benchmarks not re-run with the exact unconditional methods (about 1 s for 35 + 35 observations)
+- [x] Stale-text check 2026-10-04: `docs/under_the_hood.md` had a "known issue, not yet fixed" (Blaker crash near alpha = 1) that no longer reproduces, corrected; `benchmarks.md`, `comparison.md` have no stale claims about the new methods. [ ] `tutorials/ab_test.md` could mention the exact unconditional methods (optional)

@@ -18,6 +18,9 @@ method in binomcikit, not just the five or six the commercial tools offer.
 |---|---|---|
 | How many subjects for a CI of a given width? | `bk.sample_size(width, p0=…, plug_in="continuous")` | PASS Ch. 115 · SAS `HALFWIDTH` |
 | …with one-sided *distance*, dropout? | `sides="upper"/"lower"`, `dropout=`, `details=True` | PASS |
+| …whatever the data turn out to be (worst case over every x)? | `bk.sample_size(width, alpha, method="exact", criterion="worst")` | — (Bu & Sun 2024) |
+| The distribution-free (Okamoto) size? | `bk.sample_size_okamoto(epsilon, alpha)` | folklore |
+| How many for a margin of error *relative* to a rare p? | `bk.sample_size_relative(eps_R, p_star, method=…)`, `bk.sample_size_stable(p, scheme=…)` | — (McGrath & Burke 2024) |
 | How likely is a trial of n to hit that width? | `bk.prob_width(n, p, halfwidth, method=…)` | SAS `PROBWIDTH` |
 | How many to be **assured** of the width? | `bk.sample_size_assurance(halfwidth, assurance, p)` | — |
 | Average width at a true p? | `bk.expected_width(n, p)` | `binGroup::binWidth` |
@@ -62,6 +65,54 @@ bk.sample_size(0.04, 0.05, 0.1, method="exact", plug_in="continuous", details=Tr
 ```
 
 PASS prints `0.081 – 0.121` and an enrolment of 1 143 for a 20% dropout.
+
+## Without guessing p: the worst-case width
+
+The plug-in rule above measures the interval at $x\approx p_0 n$, so it needs a guess $p_0$. Bu & Sun (2024) ask for something
+stronger: the smallest $n$ for which the Clopper–Pearson interval is no wider than $2\varepsilon$ for **every** possible
+outcome $x$. It is never larger than the distribution-free **Okamoto** size $\lceil\ln(2/\delta)/(2\varepsilon^2)\rceil$, and
+usually much smaller (here $\varepsilon$ is the half-width and $\delta$ the error level):
+
+```{code-cell} python
+import pandas as pd
+
+rows = []
+for eps, delta in [(0.1, 0.1), (0.05, 0.05), (0.05, 0.01), (0.01, 0.05), (0.01, 0.01)]:
+    rows.append({"epsilon": eps, "delta": delta,
+                 "Okamoto": bk.sample_size_okamoto(eps, delta),
+                 "worst-case Clopper–Pearson": bk.sample_size(2 * eps, delta, method="exact", criterion="worst")})
+pd.DataFrame(rows)
+```
+
+All ten numbers are Bu & Sun's Table II. The worst outcome is near $x=n/2$; `details=True` reports it, and the width does not
+become infeasible again for larger $n$ (checked for the next 120 sizes in the tests).
+
+## Rare events: a margin relative to the proportion
+
+A margin of error $\varepsilon=0.05$ is sensible at $p=0.1$ and absurd at $p=0.001$, where it is fifty times the proportion
+itself. McGrath & Burke (2024) therefore plan with a **relative margin of error** $\varepsilon_R=\varepsilon/p^*$ and recommend
+$\varepsilon_R\in[0.1,0.5]$. The first-pass size follows from the interval's half-width at $\hat p=p^*$ (for Wald,
+$n=\lceil z^2(1-p^*)/(\varepsilon_R^2p^*)\rceil$):
+
+```{code-cell} python
+tab = {m: [bk.sample_size_relative(0.4, p, 0.05, m) for p in (1e-1, 1e-2, 1e-3)]
+       for m in ("wald", "wilson", "agresti-coull", "exact")}
+pd.DataFrame(tab, index=["p*=0.1", "p*=0.01", "p*=0.001"])
+```
+
+Clopper–Pearson needs about 40% more than the others — the price of its guarantee. But coverage is saw-toothed in $n$, so the
+first adequate $n$ is not safe: `relative_margin_performance` gives the exact coverage and the *expected* relative margin at one
+$n$, and `sample_size_stable` returns the smallest $n_1$ such that **every** $n\ge n_1$ keeps coverage within a tolerance (their
+schemes C: 3 %, ε̃<sub>R</sub> ≤ 1; D: 2 %, ≤ 0.75; E: 1 %, ≤ 0.5):
+
+```{code-cell} python
+print(bk.relative_margin_performance(150, 0.1, 0.05, "wald"))   # Table 7: 92.6 % coverage, 0.48
+pd.DataFrame({m: {s: bk.sample_size_stable(0.1, 0.05, m, s) for s in "CDE"}
+              for m in ("wald", "exact", "wilson", "agresti-coull")})
+```
+
+This is Table 11 of the paper for $p^*=0.1$. Note how the exact interval, cheapest under the loosest scheme, becomes the most
+demanding under the strictest. For Wald and Agresti–Coull the margin is that of the *unclamped* interval, as in the paper.
 
 ## How likely is it to work? (`prob_width`, assurance)
 
@@ -140,4 +191,6 @@ print("flat prior          WOC n:", bk.sample_size_bayes(0.12, "woc", 1.0, 1.0))
 ## References
 
 NCSS PASS, *Chapter 115: Confidence Intervals for One Proportion* · SAS/STAT, *The POWER Procedure* (ONESAMPLEFREQ) ·
-Newcombe (1998), *Stat. Med.* 17 · Joseph, Wolfson & du Berger (1995), *Stat. Med.* 14 · Garthwaite et al. (2024).
+Newcombe (1998), *Stat. Med.* 17 · Joseph, Wolfson & du Berger (1995), *Stat. Med.* 14 · Garthwaite et al. (2024) ·
+Bu & Sun (2024), *Clopper–Pearson algorithms for efficient statistical model checking estimation*, IEEE Trans. Softw. Eng. 50, 1726–1747 ·
+McGrath & Burke (2024), *Binomial confidence intervals for rare events: importance of defining margin of error relative to magnitude of proportion*, Am. Stat. 78, 437–449.

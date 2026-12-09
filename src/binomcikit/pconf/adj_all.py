@@ -2,6 +2,7 @@
 
 import pandas as pd
 
+from .._validate import is_real
 from ..ci import ciaas, cialr, cialt, ciasc, ciatw, ciawd
 from .base_all import _pconf_pbias, _validate
 
@@ -18,7 +19,7 @@ _ADJ = {
 def _validate_adj(n, alp, h):
     if h is None:
         raise ValueError("'h' is missing")
-    if not isinstance(h, (int, float)) or h < 0:
+    if not is_real(h) or h < 0:
         raise ValueError("'h' has to be greater than or equal to 0")
     _validate(n, alp)
 

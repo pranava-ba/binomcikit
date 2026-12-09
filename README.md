@@ -9,13 +9,13 @@
 ╚═════╝ ╚═╝╚═╝  ╚═══╝ ╚═════╝ ╚═╝     ╚═╝ ╚═════╝╚═╝╚═╝  ╚═╝╚═╝   ╚═╝   
 </pre>
 
-**Inference for a single binomial proportion**
+**Inference for a binomial proportion (stable) — plus preview tools for two groups, paired data, ratios, counts and prevalence**
 
 <br/>
 
 [![Python](https://img.shields.io/badge/Python-3.9%2B-3776AB?style=flat-square&logo=python&logoColor=white)](https://python.org)
 [![PyPI](https://img.shields.io/badge/PyPI-binomcikit-3775A9?style=flat-square&logo=pypi&logoColor=white)](https://pypi.org/project/binomcikit/)
-[![Tests](https://img.shields.io/badge/tests-302%20passing-2EA043?style=flat-square)](tests/)
+[![Tests](https://img.shields.io/badge/tests-2800%2B%20passing-2EA043?style=flat-square)](tests/)
 [![Coverage](https://img.shields.io/badge/coverage-85%25%20branch-DBAB0A?style=flat-square)](docs/under_the_hood.md)
 [![License](https://img.shields.io/badge/License-GPL-8B949E?style=flat-square)](LICENSE.txt)
 
@@ -23,7 +23,7 @@
 
 <br/>
 
-*Thirteen confidence-interval methods, a full evaluation suite, and a Bayesian toolbox — one engine, fully documented.*
+*Over fifty confidence-interval methods for one proportion, a full evaluation suite, a Bayesian toolbox and sample-size planning — one engine, fully documented.*
 
 </div>
 
@@ -38,6 +38,10 @@ in *n* trials (a coin's head-rate, a defect rate, a diagnostic test's sensitivit
 of the peer-reviewed R package [`proportion`](https://github.com/RajeswaranV/proportion), extended with
 a new exact method (**Blaker**), a modern **access layer**, and documentation written for someone who
 has never studied probability.
+
+> **Stable and preview.** Everything for a *single* proportion is covered by semantic versioning. The tools for two groups, paired data, ratios, counts,
+> prevalence, predictive values and private releases are **preview**: tested and documented, but free to change in a minor release, and they emit a `PreviewWarning`
+> on first use. See [`docs/preview.md`](docs/preview.md).
 
 The novelty is not the intervals (many libraries have those) — it is the **evaluation suite** that
 *scores* an interval (coverage, expected length, p-confidence/p-bias, error) and the **Bayesian
@@ -144,14 +148,20 @@ Thirteen interval methods, each with a two-part documentation page (*Use it* / *
 Each also has adjusted (`h=`) and continuity-corrected (`c=`) variants where applicable, plus the four
 metric families and the Bayesian toolbox.
 
-**Extended catalogue (35 registry methods, `bk.list_methods()`)** — Sterne, Blyth–Still–Casella, length-optimal (Dümbgen/Garthwaite),
+**Extended catalogue (45 registry methods, `bk.list_methods()`)** — Sterne, Blyth–Still–Casella, length-optimal (Dümbgen/Garthwaite),
 Pires & Amado's twenty, higher-order likelihood r\*, Cressie–Read, Hoeffding/Bernstein/Chernoff bounds, randomised and
 coverage-adjusted Clopper–Pearson, and anytime-valid **betting** intervals. Each was checked against a published table, worked
-example or independent reference code before it was added: `docs/methods/extended.md`. Not implemented because the primary text
-was unavailable: Andersson–Nerman, Schilling–Doi LCO, Wang, Guan, McGrath–Burke (`planning/MISSING_METHODS.md`).
+example or independent reference code before it was added: `docs/methods/extended.md`. Andersson–Nerman, Guan, Wang's admissible interval and
+Schilling–Doi LCO are now included (`planning/MISSING_METHODS.md`).
 
-**Two groups** (`bk.diff_interval`, `bk.diff_ci`): twelve intervals for the difference of two independent proportions — Newcombe's hybrid score
-(default), Miettinen–Nurminen, Mee, Agresti–Caffo, Haldane, Brown–Li and more — reproducing 88 published values: `docs/methods/two_proportions.md`.
+**Two groups** (`bk.diff_interval`, `bk.diff_ci`): fifteen intervals for the difference of two independent proportions — Newcombe's hybrid score
+(default), Miettinen–Nurminen, Mee, Agresti–Caffo, Haldane, Brown–Li and more, plus the **exact unconditional** Chan–Zhang, Agresti–Min and
+Santner–Snell (coverage guaranteed for every (p1, p2)) — reproducing 88 published values and the tables of the three exact papers: `docs/methods/two_proportions.md`.
+Also the elliptically optimal (`eo`), fiducial and Cao et al. optimal exact (`mp*`) intervals.
+
+**Beyond one or two proportions:** Poisson and hypergeometric counts (`docs/methods/poisson_hypergeometric.md`), paired proportions
+(`docs/methods/paired.md`), risk/odds ratios, non-inferiority and Mantel–Haenszel (`docs/methods/ratio_noninferiority.md`), and prevalence
+with an imperfect test (`bk.seroprevalence_interval`, `docs/methods/seroprevalence.md`).
 
 **Planning** (`bk.sample_size`, `bk.prob_width`, `bk.power_test`, …) reproduces PASS Chapter 115 (15 of 15 published sample
 sizes) and SAS `PROC POWER` ONESAMPLEFREQ logic: `docs/planning.md`. **Benchmarks** against statsmodels, scipy, astropy, DBCI,

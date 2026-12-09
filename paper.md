@@ -71,7 +71,7 @@ contribute to one of them because the evaluation layer is the product, and it ne
 Every method returns the same table: the lower and upper limit for each possible count $x = 0,\dots,n$, with flags marking limits that left $[0,1]$
 before clamping (`LABB`, `UABB`) and zero-width intervals (`ZWI`). Because that table is all the evaluation needs, one metric engine computes
 coverage, expected length, p-confidence and p-bias, and error for *any* method, including user-supplied limits. A registry (`list_methods()`) holds
-the 35 methods beyond the original 13, and each is reachable through one dispatcher, `ci(method=...)`. A lean path (`limits`, `interval`) returns
+the 45 methods beyond the original 13, and each is reachable through one dispatcher, `ci(method=...)`. A lean path (`limits`, `interval`) returns
 bare arrays or floats for loops and simulations. The numerical core is NumPy and SciPy, with vectorised root-finding on the deviance (never the raw
 likelihood, which underflows at large $n$); numba is an optional accelerator, and plotting is optional and loaded on first use.
 

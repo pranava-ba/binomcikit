@@ -141,6 +141,21 @@ optimism. Its cost is width: it is the widest interval here and over-covers ever
 is the pragmatic compromise — most of the exactness, much less of the waste — when you want an
 exact-flavoured interval without the full conservatism.
 
+:::{admonition} A closed-form bound on the exact limit
+:class: tip
+Mattner (2025, Theorem 4.1) gives an explicit, *valid* upper bound on the Clopper–Pearson limit, usable for
+back-of-envelope planning without any beta quantile:
+$p_U(x) < \hat p + \dfrac{z}{\sqrt n}\sqrt{\hat p\hat q + \dfrac{1+z^2/9}{n}} + \dfrac{1+z^2/3}{n}$
+(with $\hat q = 1-\hat p$ and $z$ the one-sided normal quantile). We found no violation in 12,972 combinations of
+$(n, x, \text{level})$ with $n\le1000$; it is not tight (n = 50, x = 10: exact 0.3372, bound 0.366).
+:::
+
+:::{admonition} Why not conformal prediction for a pass rate?
+:class: note
+Coppola & Mazo (2025) show that training-conditional conformal prediction does **not** give a valid safety guarantee
+for a Bernoulli probability, and that Clopper–Pearson-type bounds are the right tool when a guarantee is the point.
+:::
+
 ```{figure} ../_static/exact_coverage.png
 :alt: Coverage probability versus theta for Clopper-Pearson, Mid-P and Wilson at n=20
 :width: 100%

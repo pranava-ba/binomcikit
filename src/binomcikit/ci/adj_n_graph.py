@@ -1,6 +1,7 @@
 import pandas as pd
 from plotnine import *
 
+from .._validate import is_real, is_whole
 from .adj_n import *
 
 
@@ -56,11 +57,11 @@ def plotciawd(n, alp, h):
 
 def plotciaas(n, alp, h):
     # Error checks
-    if n <= 0 or not isinstance(n, (int, float)):
+    if n <= 0 or not is_real(n):
         raise ValueError("'n' has to be greater than 0")
-    if alp > 1 or alp < 0:
+    if not 0 <= alp <= 1:
         raise ValueError("'alpha' has to be between 0 and 1")
-    if h < 0 or not isinstance(h, (int, float)):
+    if h < 0 or not is_real(h):
         raise ValueError("'h' has to be greater than or equal to 0")
 
     # Get the ArcSine CI dataframe from ciAAS function
@@ -123,11 +124,11 @@ def plotciaas(n, alp, h):
 
 def plotcialr(n, alp, h):
     # Error checks
-    if n <= 0 or not isinstance(n, (int, float)):
+    if n <= 0 or not is_real(n):
         raise ValueError("'n' has to be greater than 0")
-    if alp > 1 or alp < 0:
+    if not 0 <= alp <= 1:
         raise ValueError("'alpha' has to be between 0 and 1")
-    if h < 0 or not isinstance(h, int):
+    if h < 0 or not is_whole(h):
         raise ValueError("'h' has to be an integer greater than or equal to 0")
 
     # Get the Likelihood Ratio CI dataframe from ciALR function
@@ -186,11 +187,11 @@ def plotcialr(n, alp, h):
 
 def plotciasc(n, alp, h):
     # Error checks
-    if n <= 0 or not isinstance(n, (int, float)):
+    if n <= 0 or not is_real(n):
         raise ValueError("'n' has to be greater than 0")
-    if alp > 1 or alp < 0:
+    if not 0 <= alp <= 1:
         raise ValueError("'alpha' has to be between 0 and 1")
-    if h < 0 or not isinstance(h, (int, float)):
+    if h < 0 or not is_real(h):
         raise ValueError("'h' has to be greater than or equal to 0")
     ScoreCI_df = ciasc(n, alp, h)
 
@@ -252,11 +253,11 @@ def plotcialt(n, alp, h):
         raise ValueError("'alpha' is missing")
     if h is None:
         raise ValueError("'h' is missing")
-    if not isinstance(n, (int, float)) or n <= 0:
+    if not is_real(n) or n <= 0:
         raise ValueError("'n' has to be greater than 0")
     if not (0 <= alp <= 1):
         raise ValueError("'alpha' has to be between 0 and 1")
-    if not isinstance(h, (int, float)) or h < 0:
+    if not is_real(h) or h < 0:
         raise ValueError("'h' has to be greater than or equal to 0")
 
     # Assume ciALT is already defined
@@ -325,11 +326,11 @@ def plotciatw(n, alp, h):
         raise ValueError("'alpha' is missing")
     if h is None:
         raise ValueError("'h' is missing")
-    if not isinstance(n, (int, float)) or n <= 0:
+    if not is_real(n) or n <= 0:
         raise ValueError("'n' has to be greater than 0")
     if not (0 <= alp <= 1):
         raise ValueError("'alpha' has to be between 0 and 1")
-    if not isinstance(h, (int, float)) or h < 0:
+    if not is_real(h) or h < 0:
         raise ValueError("'h' has to be greater than or equal to 0")
 
     # Assume ciATW is already defined

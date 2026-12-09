@@ -15,7 +15,7 @@ in the project's `previous-work/` notes. This replaces it.)*
 
 | Industry | The question | Typical method today | Existing tools | binomcikit adds |
 |---|---|---|---|---|
-| **Clinical trials & pharma** | adverse-event rate, response rate (single arm), sample size | Clopper–Pearson (regulatory default) | SAS PROC FREQ ✓, PASS ✓, StatXact ○, nQuery ○, R `binom`/`PropCIs` ✓ | **choose among 47 methods with measured coverage**; PASS/SAS-parity planning; zero-event bounds |
+| **Clinical trials & pharma** | adverse-event rate, response rate (single arm), sample size | Clopper–Pearson (regulatory default) | SAS PROC FREQ ✓, PASS ✓, StatXact ○, nQuery ○, R `binom`/`PropCIs` ✓ | **choose among 57 methods with measured coverage**; PASS/SAS-parity planning; zero-event bounds |
 | **Diagnostics & medical devices** | sensitivity / specificity / accuracy with a CI | exact (Clopper–Pearson) or Wilson | MedCalc ✓, R `epiR` ✓, web calculators ✓ | tighter *exact-or-better* intervals (Sterne/BSC/OLC), assured-width planning |
 | **Manufacturing, QC & reliability** | defect rate; "zero failures in n proves p < …" | Clopper–Pearson / success-run | Minitab acceptance sampling ✓, ISO 2859 ✓, R `AccSamplingDesign` ✓ | `sample_size_upper_bound`, OC-style planning, exact bounds |
 | **Online experiments (A/B)** | conversion lift, with continuous monitoring | always-valid / sequential tests | Adobe Experience Platform ✓, Optimizely ✓, GrowthBook ✓ | open **confidence sequences** you can run and inspect, anytime-valid intervals from `(x, n)` |

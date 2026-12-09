@@ -6,6 +6,7 @@ interval (ciba), reporting coverage for both its quantile and HPD variants.
 
 import pandas as pd
 
+from .._validate import is_real
 from ..ci import ciba, ciex
 from .base_all import _coverage, _validate
 
@@ -26,9 +27,9 @@ def covpba(n, alp, a, b, t1, t2, a1, a2, seed=None):
     Returns coverage for both the quantile-based and HPD credible intervals.
     """
     _validate(n, alp, a, b, t1, t2)
-    if not isinstance(a1, (int, float)) or a1 < 0:
+    if not is_real(a1) or a1 < 0:
         raise ValueError("'a1' has to be greater than or equal to 0")
-    if not isinstance(a2, (int, float)) or a2 < 0:
+    if not is_real(a2) or a2 < 0:
         raise ValueError("'a2' has to be greater than or equal to 0")
     ba = ciba(n, alp, a1, a2)
     rows = []

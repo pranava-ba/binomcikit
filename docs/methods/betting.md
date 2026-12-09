@@ -112,10 +112,19 @@ out.iloc[[19, 99, 299]].round(3)
 * **Online experiments, dashboards, LLM-eval leaderboards that grow** → `"mixture"` / `cibetseq(method="mixture")` (exact,
   fast, depends only on counts).
 * **You have the stream and want the tightest** → `cibetseq(method="hedged")` or `"preb"` (closed form).
+* **The mean may drift over time, or the data are in [0, 1] rather than 0/1** → `cibetseq(method="ceb")`, the closed-form empirical-Bernstein
+  sequence of Chugg & Ramdas (2025, Theorem 3.3; tuning `kappa`, default 0.25). Its running intersection is valid for a constant mean; the
+  raw sequence tracks the *average conditional mean*. It is claimed only from a data-dependent time $t_0$ (trivial $[0,1]$ before), and
+  `method="ceb-exact"` gives the underlying mixture sequence (Proposition 3.1, found by root finding) valid at every $t$. On 0/1 data the
+  closed form is within about $3\times10^{-4}$ of the exact one in the tests here.
 * **A one-off, fixed-n study** → use a fixed-n interval ({doc}`wilson`, {doc}`extended_exact`); anytime validity costs width you do not need.
+
+**Why betting?** Shekhar & Ramdas (2023/24, *On the near-optimality of betting confidence sets for bounded means*) prove
+that the betting interval has a smaller limiting width than empirical-Bernstein intervals and matches the fundamental
+limit up to a logarithmic term and a constant, which is the rigorous version of what the benchmarks on this page show.
 
 ## References
 
-Waudby-Smith & Ramdas (2024), *Estimating means of bounded random variables by betting*, JRSS-B 86 (arXiv:2010.09686) ·
+Shekhar & Ramdas (2023), arXiv:2310.01547 · Waudby-Smith & Ramdas (2024), *Estimating means of bounded random variables by betting*, JRSS-B 86 (arXiv:2010.09686) ·
 Howard, Ramdas, McAuliffe & Sekhon (2021), *Time-uniform, nonparametric, nonasymptotic confidence sequences*, Ann. Statist. 49 ·
 Robbins (1970) · an enterprise deployment on Adobe Experience Platform: arXiv:2302.10108.

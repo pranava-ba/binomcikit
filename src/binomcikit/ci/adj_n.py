@@ -2,6 +2,7 @@ import numpy as np
 import pandas as pd
 import scipy.stats as stats
 
+from .._validate import is_real, is_whole
 from . import _fast
 
 
@@ -13,11 +14,11 @@ def ciawd(n, alp, h):
         raise ValueError("'alpha' is missing")
     if h is None:
         raise ValueError("'h' is missing")
-    if alp > 1 or alp < 0:
+    if not 0 <= alp <= 1:
         raise ValueError("'alpha' has to be between 0 and 1")
-    if not isinstance(n, (int, float)) or n <= 0:
+    if not is_real(n) or n <= 0:
         raise ValueError("'n' has to be greater than 0")
-    if not isinstance(h, (int, float)) or h < 0:
+    if not is_real(h) or h < 0:
         raise ValueError("'h' has to be greater than or equal to 0")
 
     # Input n
@@ -46,11 +47,11 @@ def ciasc(n, alp, h):
         raise ValueError("'alpha' is missing")
     if h is None:
         raise ValueError("'h' is missing")
-    if alp > 1 or alp < 0:
+    if not 0 <= alp <= 1:
         raise ValueError("'alpha' has to be between 0 and 1")
-    if not isinstance(n, (int, float)) or n <= 0:
+    if not is_real(n) or n <= 0:
         raise ValueError("'n' has to be greater than 0")
-    if not isinstance(h, (int, float)) or h < 0:
+    if not is_real(h) or h < 0:
         raise ValueError("'h' has to be greater than or equal to 0")
 
     # Input n
@@ -84,11 +85,11 @@ def ciaas(n, alp, h):
         raise ValueError("'alpha' is missing")
     if h is None:
         raise ValueError("'h' is missing")
-    if alp > 1 or alp < 0:
+    if not 0 <= alp <= 1:
         raise ValueError("'alpha' has to be between 0 and 1")
-    if not isinstance(n, (int, float)) or n <= 0:
+    if not is_real(n) or n <= 0:
         raise ValueError("'n' has to be greater than 0")
-    if not isinstance(h, (int, float)) or h < 0:
+    if not is_real(h) or h < 0:
         raise ValueError("'h' has to be greater than or equal to 0")
 
     # Input
@@ -118,11 +119,11 @@ def cialr(n, alp, h):
         raise ValueError("'alpha' is missing")
     if h is None:
         raise ValueError("'h' is missing")
-    if alp > 1 or alp < 0:
+    if not 0 <= alp <= 1:
         raise ValueError("'alpha' has to be between 0 and 1")
-    if not isinstance(n, (int, float)) or n <= 0:
+    if not is_real(n) or n <= 0:
         raise ValueError("'n' has to be greater than 0")
-    if not isinstance(h, int) or h < 0:
+    if not is_whole(h) or h < 0:
         raise ValueError("'h' has to be an integer greater than or equal to 0")
 
     # Input n
@@ -151,11 +152,11 @@ def ciatw(n, alp, h):
         raise ValueError("'alpha' is missing")
     if h is None:
         raise ValueError("'h' is missing")
-    if alp > 1 or alp < 0:
+    if not 0 <= alp <= 1:
         raise ValueError("'alpha' has to be between 0 and 1")
-    if not isinstance(n, (int, float)) or n <= 0:
+    if not is_real(n) or n <= 0:
         raise ValueError("'n' has to be greater than 0")
-    if not isinstance(h, (int, float)) or h < 0:
+    if not is_real(h) or h < 0:
         raise ValueError("'h' has to be greater than or equal to 0")
 
     # Input n
@@ -202,11 +203,11 @@ def cialt(n, alp, h):
         raise ValueError("'alpha' is missing")
     if h is None:
         raise ValueError("'h' is missing")
-    if alp > 1 or alp < 0:
+    if not 0 <= alp <= 1:
         raise ValueError("'alpha' has to be between 0 and 1")
-    if not isinstance(n, (int, float)) or n <= 0:
+    if not is_real(n) or n <= 0:
         raise ValueError("'n' has to be greater than 0")
-    if not isinstance(h, (int, float)) or h < 0:
+    if not is_real(h) or h < 0:
         raise ValueError("'h' has to be greater than or equal to 0")
 
     # Input n
@@ -240,11 +241,11 @@ def ciaall(n, alp, h):
         raise ValueError("'alpha' is missing")
     if h is None:
         raise ValueError("'h' is missing")
-    if alp > 1 or alp < 0:
+    if not 0 <= alp <= 1:
         raise ValueError("'alpha' has to be between 0 and 1")
-    if not isinstance(n, (int, float)) or n <= 0:
+    if not is_real(n) or n <= 0:
         raise ValueError("'n' has to be greater than 0")
-    if not isinstance(h, int) or h < 0:
+    if not is_whole(h) or h < 0:
         raise ValueError("'h' has to be an integer greater than or equal to 0")
 
     # Calling functions and creating dataframes

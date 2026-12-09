@@ -1,6 +1,7 @@
 import pandas as pd
 from scipy import special
 
+from .._validate import is_integral, is_real
 from . import _fast
 
 
@@ -12,16 +13,11 @@ def ciwdx(x=None, n=None, alp=None):
         raise ValueError("'n' is missing")
     if alp is None:
         raise ValueError("'alpha' is missing")
-    if (
-        (not isinstance(x, int) and not isinstance(x, float))
-        or x < 0
-        or x > n
-        or not isinstance(x, (int, float))
-    ):
+    if (not is_integral(x) and not isinstance(x, float)) or x < 0 or x > n or not is_real(x):
         raise ValueError("'x' has to be a positive integer between 0 and n")
-    if (not isinstance(n, int) and not isinstance(n, float)) or n <= 0:
+    if (not is_integral(n) and not isinstance(n, float)) or n <= 0:
         raise ValueError("'n' has to be greater than 0")
-    if alp > 1 or alp < 0:
+    if not 0 <= alp <= 1:
         raise ValueError("'alpha' has to be between 0 and 1")
 
     # Critical value
@@ -55,16 +51,11 @@ def ciscx(x=None, n=None, alp=None):
         raise ValueError("'n' is missing")
     if alp is None:
         raise ValueError("'alpha' is missing")
-    if (
-        (not isinstance(x, int) and not isinstance(x, float))
-        or x < 0
-        or x > n
-        or not isinstance(x, (int, float))
-    ):
+    if (not is_integral(x) and not isinstance(x, float)) or x < 0 or x > n or not is_real(x):
         raise ValueError("'x' has to be a positive integer between 0 and n")
-    if (not isinstance(n, int) and not isinstance(n, float)) or n <= 0:
+    if (not is_integral(n) and not isinstance(n, float)) or n <= 0:
         raise ValueError("'n' has to be greater than 0")
-    if alp > 1 or alp < 0:
+    if not 0 <= alp <= 1:
         raise ValueError("'alpha' has to be between 0 and 1")
 
     # Critical value
@@ -103,16 +94,11 @@ def ciasx(x=None, n=None, alp=None):
         raise ValueError("'n' is missing")
     if alp is None:
         raise ValueError("'alpha' is missing")
-    if (
-        (not isinstance(x, int) and not isinstance(x, float))
-        or x < 0
-        or x > n
-        or not isinstance(x, (int, float))
-    ):
+    if (not is_integral(x) and not isinstance(x, float)) or x < 0 or x > n or not is_real(x):
         raise ValueError("'x' has to be a positive integer between 0 and n")
-    if (not isinstance(n, int) and not isinstance(n, float)) or n <= 0:
+    if (not is_integral(n) and not isinstance(n, float)) or n <= 0:
         raise ValueError("'n' has to be greater than 0")
-    if alp > 1 or alp < 0:
+    if not 0 <= alp <= 1:
         raise ValueError("'alpha' has to be between 0 and 1")
 
     # Critical value
@@ -148,16 +134,11 @@ def cilrx(x=None, n=None, alp=None):
         raise ValueError("'n' is missing")
     if alp is None:
         raise ValueError("'alpha' is missing")
-    if (
-        (not isinstance(x, int) and not isinstance(x, float))
-        or x < 0
-        or x > n
-        or not isinstance(x, (int, float))
-    ):
+    if (not is_integral(x) and not isinstance(x, float)) or x < 0 or x > n or not is_real(x):
         raise ValueError("'x' has to be a positive integer between 0 and n")
-    if (not isinstance(n, int) and not isinstance(n, float)) or n <= 0:
+    if (not is_integral(n) and not isinstance(n, float)) or n <= 0:
         raise ValueError("'n' has to be greater than 0")
-    if alp > 1 or alp < 0:
+    if not 0 <= alp <= 1:
         raise ValueError("'alpha' has to be between 0 and 1")
 
     # Critical value
@@ -223,11 +204,11 @@ def ciexx(x, n, alp, e):
     if e is None:
         raise ValueError("'e' is missing")
 
-    if not isinstance(x, (int, float)) or x < 0 or x > n:
+    if not is_real(x) or x < 0 or x > n:
         raise ValueError("'x' has to be a positive integer between 0 and n")
-    if not isinstance(n, (int, float)) or n <= 0:
+    if not is_real(n) or n <= 0:
         raise ValueError("'n' has to be greater than 0")
-    if not isinstance(alp, (int, float)) or not (0 <= alp <= 1):
+    if not is_real(alp) or not (0 <= alp <= 1):
         raise ValueError("'alpha' has to be between 0 and 1")
     if not isinstance(e, (list, np.ndarray)) or any(el < 0 or el > 1 for el in e):
         raise ValueError("'e' has to be between 0 and 1")
@@ -302,11 +283,11 @@ def ciltx(x, n, alp):
     if alp is None:
         raise ValueError("'alpha' is missing")
 
-    if not isinstance(x, (int, float)) or x < 0 or x > n:
+    if not is_real(x) or x < 0 or x > n:
         raise ValueError("'x' has to be a positive integer between 0 and n")
-    if not isinstance(n, (int, float)) or n <= 0:
+    if not is_real(n) or n <= 0:
         raise ValueError("'n' has to be greater than 0")
-    if not isinstance(alp, (int, float)) or not (0 <= alp <= 1):
+    if not is_real(alp) or not (0 <= alp <= 1):
         raise ValueError("'alpha' has to be between 0 and 1")
 
     # Initializations
@@ -356,16 +337,11 @@ def citwx(x, n, alp):
         raise ValueError("'n' is missing")
     if alp is None:
         raise ValueError("'alpha' is missing")
-    if (
-        not (isinstance(x, int) or isinstance(x, float))
-        or x < 0
-        or x > n
-        or not isinstance(x, (int, float))
-    ):
+    if not (is_integral(x) or isinstance(x, float)) or x < 0 or x > n or not is_real(x):
         raise ValueError("'x' has to be a positive integer between 0 and n")
-    if not (isinstance(n, int) or isinstance(n, float)) or n <= 0:
+    if not (is_integral(n) or isinstance(n, float)) or n <= 0:
         raise ValueError("'n' has to be greater than 0")
-    if alp > 1 or alp < 0:
+    if not 0 <= alp <= 1:
         raise ValueError("'alpha' has to be between 0 and 1")
 
     # MODIFIED_t-WALD METHOD
@@ -424,11 +400,11 @@ def ciallx(x=None, n=None, alp=None):
         raise ValueError("'n' is missing")
     if alp is None:
         raise ValueError("'alpha' is missing")
-    if not isinstance(x, (int, float)) or x < 0 or x > n:
+    if not is_real(x) or x < 0 or x > n:
         raise ValueError("'x' has to be a positive integer between 0 and n")
-    if not isinstance(n, (int, float)) or n <= 0:
+    if not is_real(n) or n <= 0:
         raise ValueError("'n' has to be greater than 0")
-    if alp > 1 or alp < 0:
+    if not 0 <= alp <= 1:
         raise ValueError("'alpha' has to be between 0 and 1")
 
     def generic(df, method, lower_col, upper_col):

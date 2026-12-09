@@ -2,7 +2,7 @@
 
 ```{raw} html
 <div style="text-align:center; margin-bottom:1.5rem">
-  <p style="font-size:1.15rem"><strong>Inference on a single binomial proportion — confidence intervals, their evaluation, and Bayesian methods.</strong></p>
+  <p style="font-size:1.15rem"><strong>Inference for binomial proportions — intervals and tests for one or two proportions, paired data, ratios, counts and prevalence; with their evaluation, Bayesian methods and sample-size planning.</strong></p>
   <p>
     <a href="https://pypi.org/project/binomcikit/"><img alt="PyPI" src="https://img.shields.io/pypi/v/binomcikit?style=flat-square"></a>
     <a href="https://github.com/pranava-ba/binomcikit/actions"><img alt="tests" src="https://img.shields.io/github/actions/workflow/status/pranava-ba/binomcikit/ci.yml?branch=main&amp;style=flat-square&amp;label=tests"></a>
@@ -13,9 +13,12 @@
 ```
 
 `binomcikit` estimates the proportion of successes *p* in a binomial process and — crucially — lets you
-**evaluate** how good an interval is. It is a complete Python port of the R package
-[`proportion`](https://github.com/RajeswaranV/proportion), extended with the exact **Blaker** interval
-and a modern access layer.
+**evaluate** how good an interval is. It began as a complete Python port of the R package
+[`proportion`](https://github.com/RajeswaranV/proportion) and has grown into a wider toolkit: the exact **Blaker**
+interval and 45 further single-proportion methods, two-group and paired comparisons, ratios and non-inferiority,
+Poisson and hypergeometric counts, prevalence from imperfect or pooled tests, predictive values, privacy-protected
+proportions, and sample-size planning, with a modern access layer on top. Not sure where to start? See
+{doc}`method_selection`, which begins with "what is your problem?".
 
 ```python
 import binomcikit as bk
@@ -46,13 +49,13 @@ Probability from zero — proportions, trials, and coverage, with no maths.
 :::{grid-item-card} {octicon}`list-unordered` Choosing a method
 :link: method_selection
 :link-type: doc
-Which of the thirteen intervals to use, and why.
+Which tool fits your problem, and which of the intervals to use.
 :::
 
 :::{grid-item-card} {octicon}`beaker` Methods
 :link: methods/index
 :link-type: doc
-One page per interval — *Use it* and *Understand it*.
+One page per interval or problem — *Use it* and *Understand it*.
 :::
 
 :::{grid-item-card} {octicon}`checklist` Tutorials
@@ -89,9 +92,9 @@ Every public function, with parameters and returns.
 
 ## Why binomcikit?
 
-- **Comprehensive** — thirteen interval methods with base, adjusted, continuity-corrected, exact and Bayesian variants.
+- **Comprehensive** — thirteen original interval methods plus 45 extended ones, and tools for two groups, paired data, ratios, counts, prevalence, predictive values, pooled tests and private releases.
 - **Evaluation built in** — not just "compute an interval" but "how well does it cover, how wide is it, where does it fail?"
-- **Validated** — checked against `statsmodels` where an independent reference exists, plus golden-value and property tests; the new Blaker interval is verified against its defining theorems.
+- **Validated** — checked against `statsmodels` and published tables where they exist, plus golden-value and property tests. Where a published number could *not* be reproduced, the method's page says so.
 - **Modern & familiar** — pandas `DataFrame` outputs, interactive Plotly figures, and a `from_data` / `compare` / `recommend` access layer the R original lacks.
 
 ```{toctree}
@@ -99,6 +102,7 @@ Every public function, with parameters and returns.
 :caption: Start here
 
 getting_started
+preview
 foundations/index
 ```
 
