@@ -3,7 +3,7 @@
 All notable changes to **binomcikit** are recorded here. Format loosely follows
 [Keep a Changelog](https://keepachangelog.com/); versions follow SemVer.
 
-## [6.0.0] — release candidate (not yet published)
+## [6.0.0] — 2026-12-24
 **Scope of this release.** 6.0.0 is the first release under the policy in `docs/versioning.md`. The stability promise covers **inference for a single binomial
 proportion**. Everything added since 3.0.8 for other problems is **preview** (see `docs/preview.md`): `diff_interval` and the other two-sample functions, the paired,
 ratio / non-inferiority / Mantel-Haenszel, Poisson, hypergeometric, seroprevalence, PPV/NPV, pooled-testing and differential-privacy functions. Preview functions work

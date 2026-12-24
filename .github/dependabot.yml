@@ -3,6 +3,8 @@ version: 2
 updates:
   - package-ecosystem: "pip"
     directory: "/"
+    # Keep the minimum versions as low as they are: raising them breaks Python 3.9 (e.g. numpy>=2.2.6 needs 3.10).
+    versioning-strategy: increase-if-necessary
     schedule:
       interval: "weekly"
     groups:
